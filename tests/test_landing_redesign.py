@@ -29,3 +29,31 @@ class BaseShellIsolationTests(unittest.TestCase):
             html = resp.get_data(as_text=True)
             self.assertNotIn('cp-landing', html)
             self.assertIn('class="navbar navbar-expand-lg cp-navbar"', html)
+
+
+class LandingStylesheetTests(unittest.TestCase):
+    def test_landing_css_tokens_contrast_and_anti_goals(self):
+        css = (ROOT / 'static' / 'css' / 'landing.css').read_text(encoding='utf-8')
+        for token in (
+            '--color-obsidian: #0f1011',
+            '--color-abyss: #090a0b',
+            '--color-graphite: #2e2e2e',
+            '--color-steel: #3f4041',
+            '--color-silver: #cacaca',
+            '--color-iris-gleam: #847dff',
+            '--color-cyan-signal: #00b3dd',
+            '--color-pale-iris: #d1c9ff',
+            '--color-deep-iris: #4b49aa',
+            '--color-orchid-bloom: #dd90d8',
+            '--color-periwinkle: #90b8f0',
+        ):
+            self.assertIn(token, css)
+        self.assertIn('backdrop-filter: blur(24px)', css)
+        self.assertIn('body.cp-landing', css)
+        # Ensure Cyan Signal is not used as a chromatic category tile fill
+        self.assertNotIn('.cp-tile-cyan', css)
+        # Ensure light chromatic tiles specify dark foreground ink
+        self.assertIn('.cp-tile-pale-iris', css)
+        self.assertIn('color: var(--color-void)', css)
+        # Ensure flat elevation on cards
+        self.assertIn('box-shadow: none', css)
