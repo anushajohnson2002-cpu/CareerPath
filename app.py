@@ -1,0 +1,1102 @@
+from datetime import timedelta
+from functools import wraps
+import math
+from pathlib import Path
+import sqlite3
+
+from flask import Flask, flash, redirect, render_template, request, session, url_for
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from curated_careers import sync_curated_careers
+from import_onet import CATEGORIES, EDUCATION_LEVEL_ORDER, classify_category, ensure_schema
+
+ROOT = Path(__file__).resolve().parent
+DB = ROOT / 'career_learning.db'
+app = Flask(__name__)
+app.secret_key = 'replace-this-secret-key-before-deployment'
+app.permanent_session_lifetime = timedelta(days=14)
+
+SKILL_QUERY_HINTS = {
+    'Programming': 'Programming Python JavaScript HTML CSS software development coding algorithms',
+    'Programming Fundamentals': 'Programming Python JavaScript basics data structures algorithms',
+    'Python or Java': 'Python basics intermediate programming object oriented',
+    'Python or JavaScript': 'Python JavaScript programming basics DOM functions',
+    'Selenium or Playwright': 'JavaScript Python web automation DOM HTML CSS selectors',
+    'Selenium WebDriver': 'Java object oriented programming web automation HTML CSS',
+    'Playwright': 'JavaScript TypeScript web automation async DOM',
+    'Test Automation': 'Python JavaScript programming automation algorithms debugging',
+    'API Testing': 'SQL Python JavaScript backend API JSON data',
+    'RESTful APIs': 'Python JavaScript SQL backend web development',
+    'REST & GraphQL APIs': 'JavaScript Python SQL backend web APIs',
+    'SQL Basics': 'SQL queries SELECT WHERE filtering database',
+    'Database Design': 'SQL database normalization queries joins',
+    'Backend Frameworks': 'Python intermediate web backend SQL',
+    'React or Angular': 'JavaScript HTML CSS frontend web development',
+    'Responsive Design': 'CSS HTML responsive styling layouts box model',
+    'Web Accessibility': 'HTML semantic CSS web structure',
+    'Git': 'Git version control commits branches GitHub',
+    'Complex Problem Solving': 'Complex Problem Solving algorithms logic debugging critical thinking',
+    'Technology Design': 'Technology Design HTML CSS JavaScript Python web software design',
+    'Mathematics': 'Mathematics Statistics mean median variance quantitative data analysis',
+    'Systems Analysis': 'Systems Analysis SQL database data visualization analysis',
+    'Systems Evaluation': 'Systems Evaluation data visualization statistics analysis',
+    'Operations Analysis': 'Operations Analysis Excel spreadsheet business data analysis',
+    'Quality Control Analysis': 'Quality Control Analysis Excel data cleaning testing debugging',
+    'Active Learning': 'Active Learning beginner fundamentals course tutorial',
+    'Critical Thinking': 'Critical Thinking problem solving logic data analysis',
+}
+
+
+def db():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    c.execute('PRAGMA foreign_keys=ON')
+    return c
+
+
+def init():
+    c = db()
+    ensure_schema(c)
+    if c.execute('SELECT COUNT(*) FROM careers').fetchone()[0] == 0:
+        for r in pd.read_csv(ROOT / 'data/careers.csv').fillna('').itertuples(index=False):
+            cat = classify_category('', r.career_name)
+            c.execute(
+                'INSERT INTO careers(id, name, description, onet_code, category, source, is_active) VALUES(?,?,?,?,?,?,1)',
+                (int(r.career_id), r.career_name, r.description, None, cat, 'starter'),
+            )
+
+    def sid(n):
+        c.execute('INSERT OR IGNORE INTO skills(name) VALUES(?)', (n,))
+        return c.execute('SELECT id FROM skills WHERE name=?', (n,)).fetchone()[0]
+
+    if c.execute('SELECT COUNT(*) FROM career_skills').fetchone()[0] == 0:
+        for r in pd.read_csv(ROOT / 'data/career_skills.csv').itertuples(index=False):
+            c.execute(
+                'INSERT INTO career_skills(career_id,skill_id,required,priority,source) VALUES(?,?,?,?,?)',
+                (int(r.career_id), sid(r.skill_name), int(r.required_level), r.priority, 'starter'),
+            )
+    if c.execute('SELECT COUNT(*) FROM questions').fetchone()[0] == 0:
+        for r in pd.read_csv(ROOT / 'data/questions.csv').fillna('').itertuples(index=False):
+            c.execute('INSERT INTO questions(skill_id,question,a,b,c,d,answer) VALUES(?,?,?,?,?,?,?)', (sid(r.skill), r.question, r.a, r.b, r.c, r.d, r.answer))
+    if c.execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 0:
+        for r in pd.read_csv(ROOT / 'data/courses.csv').fillna('').itertuples(index=False):
+            c.execute('INSERT INTO courses VALUES(?,?,?,?,?,?,?)', (int(r.course_id), r.title, r.description, r.platform, sid(r.skill), r.level, r.url))
+    if not c.execute("SELECT id FROM users WHERE email='admin@careerpath.local'").fetchone():
+        c.execute('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)', ('Administrator', 'admin@careerpath.local', generate_password_hash('Admin@123'), 'admin'))
+    sync_curated_careers(c)
+    c.commit()
+    c.close()
+
+
+def logged(fn):
+    @wraps(fn)
+    def w(*a, **k):
+        if not session.get('uid'):
+            flash('Please log in first.', 'warning')
+            target = 'admin_login' if request.path.startswith('/admin') else 'student_login'
+            return redirect(url_for(target))
+        return fn(*a, **k)
+    return w
+
+
+def role(r):
+    def deco(fn):
+        @wraps(fn)
+        def w(*a, **k):
+            if session.get('role') != r:
+                flash('Not authorised.', 'danger')
+                return redirect(url_for('home'))
+            return fn(*a, **k)
+        return w
+    return deco
+
+
+def level(score):
+    return 0 if score < 20 else 1 if score < 40 else 2 if score < 60 else 3 if score < 75 else 4 if score < 90 else 5
+
+
+def career_for(c, u):
+    return c.execute(
+        'SELECT ca.* FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=? ORDER BY sc.rowid DESC LIMIT 1',
+        (u,),
+    ).fetchone()
+
+
+def latest(c, u, s):
+    return c.execute('SELECT * FROM results WHERE user_id=? AND skill_id=? ORDER BY id DESC LIMIT 1', (u, s)).fetchone()
+
+
+def compute_skill_gaps(c, user_id, career_id):
+    """Build skill gap rows and summary status counts for a student and target career."""
+    req = c.execute(
+        '''
+        SELECT s.id, s.name, cs.required, cs.priority, cs.importance, cs.onet_level, cs.source
+        FROM career_skills cs
+        JOIN skills s ON s.id=cs.skill_id
+        WHERE cs.career_id=?
+        ORDER BY CASE cs.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+                 COALESCE(cs.importance, cs.required) DESC,
+                 s.name
+        ''',
+        (career_id,),
+    ).fetchall()
+    rows = []
+    counts = {'met': 0, 'weak': 0, 'missing': 0, 'pending': 0}
+    for x in req:
+        selected = c.execute('SELECT 1 FROM student_skills WHERE user_id=? AND skill_id=?', (user_id, x['id'])).fetchone()
+        r = latest(c, user_id, x['id'])
+        if not selected:
+            ass, gap, status = 0, x['required'], 'Missing'
+            counts['missing'] += 1
+        elif not r:
+            ass, gap, status = None, None, 'Not Assessed'
+            counts['pending'] += 1
+        else:
+            ass = r['level']
+            gap = max(0, x['required'] - ass)
+            status = 'Met' if gap == 0 else 'Weak'
+            counts['met' if gap == 0 else 'weak'] += 1
+        rows.append(
+            dict(
+                id=x['id'],
+                name=x['name'],
+                required=x['required'],
+                assessed=ass,
+                gap=gap,
+                status=status,
+                priority=x['priority'],
+                importance=x['importance'],
+                onet_level=x['onet_level'],
+                source=x['source'],
+            )
+        )
+    return rows, counts
+
+
+def query_careers(c, q='', category='', skill='', education='', page=1, per_page=20, include_inactive=False):
+    """Search, filter, and paginate individual careers cleanly across all records."""
+    where_clauses = []
+    params = []
+    q_clean = (q or '').strip()
+    cat_clean = (category or '').strip()
+    skill_clean = (skill or '').strip()
+    edu_clean = (education or '').strip()
+
+    if not include_inactive:
+        where_clauses.append('COALESCE(ca.is_active, 1) = 1')
+
+    if cat_clean and cat_clean != 'All':
+        where_clauses.append('ca.category = ?')
+        params.append(cat_clean)
+
+    if skill_clean:
+        where_clauses.append('''
+            EXISTS (
+                SELECT 1 FROM career_skills cs
+                JOIN skills s ON s.id = cs.skill_id
+                WHERE cs.career_id = ca.id AND lower(s.name) = lower(?)
+            )
+        ''')
+        params.append(skill_clean)
+
+    if edu_clean:
+        where_clauses.append('ca.education_level = ?')
+        params.append(edu_clean)
+
+    if q_clean:
+        like = f'%{q_clean}%'
+        where_clauses.append('''(
+            ca.name LIKE ?
+            OR COALESCE(ca.onet_code, '') LIKE ?
+            OR COALESCE(ca.description, '') LIKE ?
+            OR EXISTS (
+                SELECT 1 FROM career_alternate_titles at
+                WHERE at.career_id = ca.id AND (at.title LIKE ? OR at.short_title LIKE ?)
+            )
+            OR EXISTS (
+                SELECT 1 FROM career_skills cs
+                JOIN skills s ON s.id = cs.skill_id
+                WHERE cs.career_id = ca.id AND s.name LIKE ?
+            )
+            OR EXISTS (
+                SELECT 1 FROM career_software_skills sw
+                WHERE sw.career_id = ca.id AND (sw.example LIKE ? OR sw.category LIKE ?)
+            )
+        )''')
+        params.extend([like, like, like, like, like, like, like, like])
+
+    where_sql = ('WHERE ' + ' AND '.join(where_clauses)) if where_clauses else ''
+    total = c.execute(f'SELECT COUNT(*) FROM careers ca {where_sql}', params).fetchone()[0]
+
+    per_page = max(10, min(60, per_page))
+    total_pages = max(1, math.ceil(total / per_page))
+    page = max(1, min(page, total_pages))
+    offset = (page - 1) * per_page
+
+    if q_clean:
+        like = f'%{q_clean}%'
+        order_sql = '''
+            ORDER BY
+                CASE WHEN lower(ca.name) = lower(?) THEN 0
+                     WHEN ca.name LIKE ? THEN 1
+                     WHEN COALESCE(ca.onet_code, '') LIKE ? THEN 2
+                     WHEN EXISTS (SELECT 1 FROM career_alternate_titles at WHERE at.career_id=ca.id AND lower(at.title)=lower(?)) THEN 3
+                     WHEN EXISTS (SELECT 1 FROM career_alternate_titles at WHERE at.career_id=ca.id AND at.title LIKE ?) THEN 4
+                     WHEN EXISTS (SELECT 1 FROM career_skills cs JOIN skills s ON s.id=cs.skill_id WHERE cs.career_id=ca.id AND s.name LIKE ?) THEN 5
+                     ELSE 6 END,
+                ca.name ASC
+        '''
+        order_params = [q_clean, like, like, q_clean, like, like]
+    else:
+        order_sql = "ORDER BY CASE WHEN ca.source IN ('starter', 'curated') THEN 0 ELSE 1 END, ca.name ASC"
+        order_params = []
+
+    rows = c.execute(
+        f'''
+        SELECT ca.*,
+               (SELECT COUNT(*) FROM career_skills cs WHERE cs.career_id = ca.id) AS skill_cnt,
+               (SELECT COUNT(*) FROM career_alternate_titles at WHERE at.career_id = ca.id) AS alt_cnt
+        FROM careers ca
+        {where_sql}
+        {order_sql}
+        LIMIT ? OFFSET ?
+        ''',
+        params + order_params + [per_page, offset],
+    ).fetchall()
+
+    career_ids = [r['id'] for r in rows]
+    skills_map = {}
+    if career_ids:
+        placeholders = ','.join('?' for _ in career_ids)
+        for sr in c.execute(
+            f'''
+            SELECT cs.career_id, s.name, cs.required, cs.priority, cs.importance
+            FROM career_skills cs
+            JOIN skills s ON s.id = cs.skill_id
+            WHERE cs.career_id IN ({placeholders})
+            ORDER BY CASE cs.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+                     COALESCE(cs.importance, cs.required) DESC,
+                     s.name
+            ''',
+            career_ids,
+        ).fetchall():
+            skills_map.setdefault(sr['career_id'], []).append(sr)
+
+    return {
+        'rows': rows,
+        'total': total,
+        'page': page,
+        'per_page': per_page,
+        'total_pages': total_pages,
+        'skills_map': skills_map,
+    }
+
+
+def category_summary(c):
+    """Return all 15 categories with real active database career counts."""
+    raw_counts = {
+        r['category']: r['cnt']
+        for r in c.execute('SELECT category, COUNT(*) AS cnt FROM careers WHERE COALESCE(is_active, 1)=1 GROUP BY category').fetchall()
+    }
+    return [(cat, raw_counts.get(cat, 0)) for cat in CATEGORIES]
+
+
+def recommend_courses_for_skills(c, skill_names, career_title='', limit=6):
+    """Return relevant courses via direct skill match and TF-IDF similarity fallback."""
+    if not skill_names and not career_title:
+        return []
+    placeholders = ','.join('?' for _ in skill_names) if skill_names else ''
+    direct = []
+    seen_ids = set()
+    if skill_names:
+        direct = c.execute(
+            f'''
+            SELECT co.*, s.name AS skill
+            FROM courses co
+            JOIN skills s ON s.id = co.skill_id
+            WHERE s.name IN ({placeholders})
+            ORDER BY co.id
+            ''',
+            list(skill_names),
+        ).fetchall()
+    results = []
+    for co in direct:
+        seen_ids.add(co['id'])
+        results.append(dict(id=co['id'], title=co['title'], description=co['description'], platform=co['platform'], level=co['level'], url=co['url'], skill=co['skill'], score=1.0))
+
+    if len(results) < limit:
+        all_courses = c.execute('SELECT co.*, s.name AS skill FROM courses co JOIN skills s ON s.id=co.skill_id').fetchall()
+        remaining = [co for co in all_courses if co['id'] not in seen_ids]
+        if remaining:
+            hints = ' '.join(SKILL_QUERY_HINTS.get(sn, sn) for sn in skill_names)
+            query = f'{career_title} {hints}'.strip()
+            docs = [query] + [f"{z['title']} {z['description']} {z['skill']} {z['level']}" for z in remaining]
+            mat = TfidfVectorizer(stop_words='english').fit_transform(docs)
+            scores = cosine_similarity(mat[0:1], mat[1:]).flatten()
+            for score, co in sorted(zip(scores, remaining), key=lambda z: z[0], reverse=True):
+                if float(score) < 0.06:
+                    continue
+                results.append(dict(id=co['id'], title=co['title'], description=co['description'], platform=co['platform'], level=co['level'], url=co['url'], skill=co['skill'], score=round(float(score), 3)))
+                if len(results) >= limit:
+                    break
+    return results[:limit]
+
+
+@app.route('/')
+def home():
+    c = db()
+    total_careers = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
+    total_alt_titles = c.execute('SELECT COUNT(*) FROM career_alternate_titles').fetchone()[0]
+    cat_counts = category_summary(c)
+    skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    courses = c.execute(
+        'SELECT co.*, s.name AS skill FROM courses co JOIN skills s ON s.id=co.skill_id ORDER BY co.id'
+    ).fetchall()
+    sample_careers = query_careers(c, page=1, per_page=12)
+    c.close()
+
+    resource_skills = sorted({co['skill'] for co in courses})
+    return render_template(
+        'home.html',
+        total_careers=total_careers,
+        total_alt_titles=total_alt_titles,
+        cat_counts=cat_counts,
+        sample_careers=sample_careers,
+        skills=skills,
+        courses=courses,
+        resource_skills=resource_skills,
+    )
+
+
+@app.route('/careers')
+def careers_directory():
+    c = db()
+    q = request.args.get('q', '').strip()
+    category = request.args.get('category', '').strip()
+    skill = request.args.get('skill', '').strip()
+    education = request.args.get('education', '').strip()
+    page = request.args.get('page', 1, type=int) or 1
+    per_page = request.args.get('per_page', 20, type=int) or 20
+
+    result = query_careers(c, q=q, category=category, skill=skill, education=education, page=page, per_page=per_page)
+    cat_counts = category_summary(c)
+    total_all = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
+    filter_skills = c.execute(
+        '''
+        SELECT DISTINCT s.name
+        FROM skills s
+        JOIN career_skills cs ON cs.skill_id = s.id
+        JOIN careers ca ON ca.id = cs.career_id
+        WHERE COALESCE(ca.is_active, 1) = 1
+        ORDER BY s.name
+        '''
+    ).fetchall()
+    present_edu = {
+        r['education_level']
+        for r in c.execute("SELECT DISTINCT education_level FROM careers WHERE COALESCE(is_active, 1)=1 AND COALESCE(education_level, '') != ''").fetchall()
+    }
+    education_options = [e for e in EDUCATION_LEVEL_ORDER if e in present_edu]
+
+    current_career = None
+    if session.get('uid') and session.get('role') == 'student':
+        current_career = career_for(c, session['uid'])
+
+    c.close()
+    return render_template(
+        'careers/directory.html',
+        q=q,
+        category=category,
+        skill=skill,
+        education=education,
+        cat_counts=cat_counts,
+        filter_skills=[r['name'] for r in filter_skills],
+        education_options=education_options,
+        total_all=total_all,
+        current_career=current_career,
+        **result,
+    )
+
+
+@app.route('/careers/<int:cid>')
+def career_detail(cid):
+    c = db()
+    is_admin = session.get('role') == 'admin'
+    career = c.execute('SELECT * FROM careers WHERE id=?', (cid,)).fetchone()
+    if not career or (not is_admin and not career['is_active']):
+        c.close()
+        flash('Career not found.', 'warning')
+        return redirect(url_for('careers_directory'))
+
+    skills = c.execute(
+        '''
+        SELECT s.id, s.name, cs.required, cs.priority, cs.importance, cs.onet_level, cs.source,
+               (SELECT COUNT(*) FROM questions q WHERE q.skill_id = s.id) AS question_cnt
+        FROM career_skills cs
+        JOIN skills s ON s.id = cs.skill_id
+        WHERE cs.career_id = ?
+        ORDER BY CASE cs.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+                 COALESCE(cs.importance, cs.required) DESC,
+                 s.name
+        ''',
+        (cid,),
+    ).fetchall()
+
+    alt_titles = c.execute(
+        '''
+        SELECT title, short_title, source
+        FROM career_alternate_titles
+        WHERE career_id = ?
+        ORDER BY CASE WHEN source='curated' THEN 0 WHEN source='onet_reported_titles' THEN 1 ELSE 2 END, title
+        ''',
+        (cid,),
+    ).fetchall()
+
+    software_skills = c.execute(
+        '''
+        SELECT example, category, hot_technology, in_demand
+        FROM career_software_skills
+        WHERE career_id = ?
+        ORDER BY CASE WHEN hot_technology='Y' THEN 0 ELSE 1 END,
+                 CASE WHEN in_demand='Y' THEN 0 ELSE 1 END,
+                 example
+        ''',
+        (cid,),
+    ).fetchall()
+
+    responsibilities = [line.strip() for line in (career['responsibilities'] or '').splitlines() if line.strip()]
+    related_courses = recommend_courses_for_skills(c, [s['name'] for s in skills], career_title=career['name'], limit=6)
+
+    is_current = False
+    selected_skill_ids = set()
+    if session.get('uid') and session.get('role') == 'student':
+        cur = career_for(c, session['uid'])
+        is_current = bool(cur and cur['id'] == cid)
+        selected_skill_ids = {
+            r['skill_id'] for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (session['uid'],)).fetchall()
+        }
+
+    c.close()
+    return render_template(
+        'careers/detail.html',
+        career=career,
+        responsibilities=responsibilities,
+        skills=skills,
+        alt_titles=alt_titles,
+        software_skills=software_skills,
+        related_courses=related_courses,
+        is_current=is_current,
+        selected_skill_ids=selected_skill_ids,
+    )
+
+
+@app.route('/careers/<int:cid>/select', methods=['GET', 'POST'])
+@logged
+@role('student')
+def select_career(cid):
+    c = db()
+    career = c.execute('SELECT * FROM careers WHERE id=? AND COALESCE(is_active, 1)=1', (cid,)).fetchone()
+    if not career:
+        c.close()
+        flash('Career not found or inactive.', 'warning')
+        return redirect(url_for('careers_directory'))
+
+    u = session['uid']
+    c.execute('DELETE FROM student_career WHERE user_id=?', (u,))
+    c.execute('INSERT INTO student_career VALUES(?,?)', (u, cid))
+    c.commit()
+    c.close()
+    flash(f'Selected target career: {career["name"]}. Choose your current skills to continue.', 'success')
+    return redirect(url_for('setup', career=cid))
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    form_name = ''
+    form_email = ''
+    if request.method == 'POST':
+        n = request.form.get('name', '').strip()
+        e = request.form.get('email', '').strip().lower()
+        p = request.form.get('password', '')
+        cp = request.form.get('confirm_password')
+        form_name, form_email = n, e
+        if not n or len(p) < 6:
+            flash('Enter your name and a password of at least 6 characters.', 'danger')
+        elif cp is not None and p != cp:
+            flash('Passwords do not match.', 'danger')
+        else:
+            c = db()
+            try:
+                c.execute('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)', (n, e, generate_password_hash(p), 'student'))
+                c.commit()
+                flash('Account created. Please log in.', 'success')
+                return redirect(url_for('student_login'))
+            except sqlite3.IntegrityError:
+                flash('Email already registered.', 'warning')
+            finally:
+                c.close()
+    return render_template('register.html', form_name=form_name, form_email=form_email)
+
+
+def _handle_login(expected_role):
+    """Shared authentication handler validating credentials and expected portal role."""
+    if request.method == 'POST':
+        c = db()
+        u = c.execute('SELECT * FROM users WHERE email=?', (request.form.get('email', '').strip().lower(),)).fetchone()
+        c.close()
+        if u and check_password_hash(u['password'], request.form.get('password', '')):
+            if expected_role and u['role'] != expected_role:
+                if expected_role == 'admin':
+                    flash('Access denied. Please use Student Login for student accounts.', 'danger')
+                else:
+                    flash('Administrator accounts must sign in through Admin Login.', 'warning')
+                return render_template('login.html', portal=expected_role)
+            session.clear()
+            session.permanent = bool(request.form.get('remember'))
+            session['uid'] = u['id']
+            session['role'] = u['role']
+            session['name'] = u['name']
+            return redirect(url_for('admin' if u['role'] == 'admin' else 'dash'))
+        flash('Invalid email or password.', 'danger')
+    return render_template('login.html', portal=expected_role)
+
+
+@app.route('/student-login', methods=['GET', 'POST'])
+def student_login():
+    return _handle_login('student')
+
+
+@app.route('/admin-login', methods=['GET', 'POST'])
+def admin_login():
+    return _handle_login('admin')
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        return _handle_login('student')
+    return redirect(url_for('student_login'))
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('home'))
+
+
+@app.route('/student')
+@logged
+@role('student')
+def dash():
+    c = db()
+    u = session['uid']
+    ca = career_for(c, u)
+    sk = c.execute(
+        'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
+        (u,),
+    ).fetchall()
+    rs = c.execute(
+        'SELECT s.id,s.name,r.score,r.level FROM results r JOIN skills s ON s.id=r.skill_id WHERE r.user_id=? AND r.id IN (SELECT MAX(id) FROM results WHERE user_id=? GROUP BY skill_id) ORDER BY s.name',
+        (u, u),
+    ).fetchall()
+    assessed_ids = {r['id'] for r in rs}
+    pending_skills = [s for s in sk if s['id'] not in assessed_ids]
+
+    gap_rows, gap_counts = ([], {'met': 0, 'weak': 0, 'missing': 0, 'pending': 0})
+    if ca:
+        gap_rows, gap_counts = compute_skill_gaps(c, u, ca['id'])
+
+    tracked_courses = c.execute(
+        'SELECT co.id,co.title,co.platform,co.level,s.name AS skill,p.status FROM progress p JOIN courses co ON co.id=p.course_id JOIN skills s ON s.id=co.skill_id WHERE p.user_id=? ORDER BY p.updated DESC',
+        (u,),
+    ).fetchall()
+    progress_summary = {
+        'total': len(tracked_courses),
+        'completed': sum(1 for t in tracked_courses if t['status'] == 'Completed'),
+        'in_progress': sum(1 for t in tracked_courses if t['status'] == 'In Progress'),
+    }
+
+    preview_courses = []
+    if not tracked_courses and gap_rows:
+        gap_skill_names = [g['name'] for g in gap_rows if g['status'] in ('Weak', 'Missing')]
+        if gap_skill_names:
+            preview_courses = recommend_courses_for_skills(c, gap_skill_names, career_title=ca['name'] if ca else '', limit=4)
+
+    c.close()
+    return render_template(
+        'student/dashboard.html',
+        name=session['name'],
+        ca=ca,
+        sk=sk,
+        rs=rs,
+        pending_skills=pending_skills,
+        req_count=len(gap_rows),
+        gap_rows=gap_rows,
+        gap_counts=gap_counts,
+        tracked_courses=tracked_courses,
+        preview_courses=preview_courses,
+        progress_summary=progress_summary,
+    )
+
+
+@app.route('/setup', methods=['GET', 'POST'])
+@logged
+@role('student')
+def setup():
+    c = db()
+    u = session['uid']
+    careers = c.execute(
+        '''
+        SELECT id, name, description, onet_code, category
+        FROM careers
+        WHERE COALESCE(is_active, 1) = 1
+        ORDER BY CASE WHEN source IN ('starter', 'curated') THEN 0 ELSE 1 END, name
+        '''
+    ).fetchall()
+    skills = c.execute(
+        'SELECT s.id, s.name, (SELECT COUNT(*) FROM questions q WHERE q.skill_id=s.id) AS question_cnt FROM skills s ORDER BY s.name'
+    ).fetchall()
+    if request.method == 'POST':
+        cid = request.form.get('career', type=int)
+        ids = request.form.getlist('skills')
+        if not cid or not ids:
+            flash('Choose a career and at least one current skill.', 'warning')
+        else:
+            c.execute('DELETE FROM student_career WHERE user_id=?', (u,))
+            c.execute('INSERT INTO student_career VALUES(?,?)', (u, cid))
+            c.execute('DELETE FROM student_skills WHERE user_id=?', (u,))
+            for x in ids:
+                c.execute('INSERT OR IGNORE INTO student_skills VALUES(?,?)', (u, int(x)))
+            c.commit()
+            flash('Career and current skills saved.', 'success')
+            c.close()
+            return redirect(url_for('dash'))
+
+    requested_career_id = request.args.get('career', type=int)
+    current_career = career_for(c, u)
+    preselected_career_id = requested_career_id or (current_career['id'] if current_career else None)
+    selected_career_obj = next((ca for ca in careers if ca['id'] == preselected_career_id), current_career)
+    required_skill_ids = set()
+    if selected_career_obj:
+        required_skill_ids = {
+            r['skill_id']
+            for r in c.execute('SELECT skill_id FROM career_skills WHERE career_id=?', (selected_career_obj['id'],)).fetchall()
+        }
+    selected_skill_ids = {
+        r['skill_id'] for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (u,)).fetchall()
+    }
+    c.close()
+    return render_template(
+        'student/setup.html',
+        careers=careers,
+        categories=CATEGORIES,
+        skills=skills,
+        current_career=current_career,
+        selected_career_obj=selected_career_obj,
+        preselected_career_id=preselected_career_id,
+        required_skill_ids=required_skill_ids,
+        selected_skill_ids=selected_skill_ids,
+    )
+
+
+@app.route('/assess')
+@logged
+@role('student')
+def assess():
+    c = db()
+    u = session['uid']
+    skills = c.execute(
+        'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
+        (u,),
+    ).fetchall()
+    q_counts = {
+        r['skill_id']: r['cnt']
+        for r in c.execute('SELECT skill_id, COUNT(*) AS cnt FROM questions GROUP BY skill_id').fetchall()
+    }
+    latest_map = {s['id']: latest(c, u, s['id']) for s in skills}
+    c.close()
+    return render_template('student/assess.html', skills=skills, q_counts=q_counts, latest_map=latest_map)
+
+
+@app.route('/test/<int:sid>', methods=['GET', 'POST'])
+@logged
+@role('student')
+def test(sid):
+    c = db()
+    allowed = c.execute(
+        'SELECT s.* FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? AND s.id=?',
+        (session['uid'], sid),
+    ).fetchone()
+    qs = c.execute('SELECT * FROM questions WHERE skill_id=?', (sid,)).fetchall()
+    if not allowed:
+        c.close()
+        flash('You can only assess selected skills.', 'danger')
+        return redirect(url_for('assess'))
+    if request.method == 'POST':
+        if not qs:
+            c.close()
+            flash('No assessment questions are available for this skill yet.', 'warning')
+            return redirect(url_for('assess'))
+        correct = sum(1 for q in qs if request.form.get(str(q['id'])) == q['answer'])
+        total = len(qs)
+        score = correct / total * 100
+        lv = level(score)
+        c.execute('INSERT INTO results(user_id,skill_id,score,level) VALUES(?,?,?,?)', (session['uid'], sid, score, lv))
+        c.commit()
+        c.close()
+        flash(f'Test complete: {correct}/{total}, estimated level {lv}/5', 'success')
+        return redirect(url_for('results'))
+    c.close()
+    return render_template('student/test.html', skill=allowed, qs=qs)
+
+
+@app.route('/results')
+@logged
+@role('student')
+def results():
+    c = db()
+    u = session['uid']
+    ca = career_for(c, u)
+    if not ca:
+        c.close()
+        flash('Select a career first.', 'warning')
+        return redirect(url_for('setup'))
+    rows, counts = compute_skill_gaps(c, u, ca['id'])
+    has_onet_ratings = any(r['importance'] is not None or r['onet_level'] is not None for r in rows)
+    c.close()
+    return render_template('student/results.html', ca=ca, rows=rows, counts=counts, has_onet_ratings=has_onet_ratings)
+
+
+@app.route('/roadmap')
+@logged
+@role('student')
+def roadmap():
+    c = db()
+    u = session['uid']
+    ca = career_for(c, u)
+    if not ca:
+        c.close()
+        flash('Select a career first.', 'warning')
+        return redirect(url_for('setup'))
+    req = c.execute(
+        'SELECT s.id,s.name,cs.required,cs.priority FROM career_skills cs JOIN skills s ON s.id=cs.skill_id WHERE cs.career_id=?',
+        (ca['id'],),
+    ).fetchall()
+    gaps = []
+    for x in req:
+        selected = c.execute('SELECT 1 FROM student_skills WHERE user_id=? AND skill_id=?', (u, x['id'])).fetchone()
+        r = latest(c, u, x['id'])
+        if not selected:
+            gaps.append((x, 0))
+        elif r and r['level'] < x['required']:
+            gaps.append((x, r['level']))
+
+    all_courses = c.execute('SELECT co.*,s.name skill FROM courses co JOIN skills s ON s.id=co.skill_id').fetchall()
+    recs = []
+    seen_course_ids = set()
+    for x, ass in sorted(gaps, key=lambda z: (z[0]['priority'] != 'High', -(z[0]['required'] - z[1]))):
+        courses = c.execute(
+            'SELECT co.*,s.name skill FROM courses co JOIN skills s ON s.id=co.skill_id WHERE s.name=?',
+            (x['name'],),
+        ).fetchall()
+        min_score = 0.0
+        if not courses:
+            courses = all_courses
+            min_score = 0.08
+        if not courses:
+            continue
+        query = SKILL_QUERY_HINTS.get(x['name'], f"{x['name']} {x['name']} skill course tutorial")
+        docs = [query] + [f"{z['title']} {z['description']} {z['skill']} {z['level']}" for z in courses]
+        mat = TfidfVectorizer(stop_words='english').fit_transform(docs)
+        scores = cosine_similarity(mat[0:1], mat[1:]).flatten()
+        ranked = sorted(zip(scores, courses), key=lambda z: z[0], reverse=True)[:4]
+        for score, co in ranked:
+            if float(score) < min_score or co['id'] in seen_course_ids:
+                continue
+            seen_course_ids.add(co['id'])
+            c.execute('INSERT OR IGNORE INTO progress(user_id,course_id) VALUES(?,?)', (u, co['id']))
+            pr = c.execute('SELECT status FROM progress WHERE user_id=? AND course_id=?', (u, co['id'])).fetchone()
+            recs.append(
+                dict(
+                    id=co['id'],
+                    title=co['title'],
+                    description=co['description'],
+                    platform=co['platform'],
+                    level=co['level'],
+                    url=co['url'],
+                    skill=x['name'],
+                    score=round(float(score), 3),
+                    status=pr['status'],
+                )
+            )
+    c.commit()
+    c.close()
+    return render_template('student/roadmap.html', ca=ca, recs=recs)
+
+
+@app.route('/progress/<int:cid>', methods=['POST'])
+@logged
+@role('student')
+def progress(cid):
+    st = request.form.get('status')
+    if st not in ['Not Started', 'In Progress', 'Completed']:
+        flash('Invalid status.', 'danger')
+    else:
+        c = db()
+        c.execute(
+            'INSERT INTO progress(user_id,course_id,status) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET status=excluded.status,updated=CURRENT_TIMESTAMP',
+            (session['uid'], cid, st),
+        )
+        c.commit()
+        c.close()
+        flash('Progress updated.', 'success')
+    return redirect(url_for('roadmap'))
+
+
+@app.route('/admin')
+@logged
+@role('admin')
+def admin():
+    c = db()
+    career_q = request.args.get('career_q', '').strip()
+    career_category = request.args.get('career_category', '').strip()
+    career_page = request.args.get('career_page', 1, type=int) or 1
+    career_dir = query_careers(c, q=career_q, category=career_category, page=career_page, per_page=20, include_inactive=True)
+    total_careers = c.execute('SELECT COUNT(*) FROM careers').fetchone()[0]
+    active_careers = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
+    total_alt_titles = c.execute('SELECT COUNT(*) FROM career_alternate_titles').fetchone()[0]
+
+    users = c.execute('''
+        SELECT u.id, u.name, u.email,
+               (SELECT ca.name FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=u.id ORDER BY sc.rowid DESC LIMIT 1) AS career_name,
+               (SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) AS assessment_cnt
+        FROM users u
+        WHERE u.role='student'
+        ORDER BY u.id DESC
+    ''').fetchall()
+    courses = c.execute(
+        'SELECT co.id, co.title, s.name AS skill, co.platform, co.level, co.url FROM courses co JOIN skills s ON s.id=co.skill_id ORDER BY co.id'
+    ).fetchall()
+    skills = c.execute('''
+        SELECT s.id, s.name,
+               (SELECT COUNT(*) FROM career_skills cs WHERE cs.skill_id=s.id) AS career_cnt,
+               (SELECT COUNT(*) FROM questions q WHERE q.skill_id=s.id) AS question_cnt,
+               (SELECT COUNT(*) FROM courses co WHERE co.skill_id=s.id) AS course_cnt
+        FROM skills s
+        ORDER BY s.name
+    ''').fetchall()
+    questions = c.execute(
+        'SELECT q.*, s.name AS skill FROM questions q JOIN skills s ON s.id=q.skill_id ORDER BY s.name, q.id'
+    ).fetchall()
+    c.close()
+    return render_template(
+        'admin/dashboard.html',
+        users=users,
+        courses=courses,
+        total_careers=total_careers,
+        active_careers=active_careers,
+        total_alt_titles=total_alt_titles,
+        career_dir=career_dir,
+        career_q=career_q,
+        career_category=career_category,
+        categories=CATEGORIES,
+        skills=skills,
+        questions=questions,
+    )
+
+
+@app.route('/admin/skill', methods=['POST'])
+@logged
+@role('admin')
+def add_skill():
+    name = request.form.get('name', '').strip()
+    if not name:
+        flash('Enter a skill name.', 'danger')
+    else:
+        c = db()
+        c.execute('INSERT OR IGNORE INTO skills(name) VALUES(?)', (name,))
+        c.commit()
+        c.close()
+        flash(f'Skill "{name}" saved.', 'success')
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/course', methods=['GET', 'POST'])
+@logged
+@role('admin')
+def add_course():
+    c = db()
+    skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    if request.method == 'POST':
+        c.execute(
+            'INSERT INTO courses(title,description,platform,skill_id,level,url) VALUES(?,?,?,?,?,?)',
+            (request.form['title'], request.form['description'], request.form['platform'], int(request.form['skill']), request.form['level'], request.form['url']),
+        )
+        c.commit()
+        c.close()
+        flash('Course added.', 'success')
+        return redirect(url_for('admin'))
+    c.close()
+    return render_template('admin/add_course.html', skills=skills)
+
+
+def _save_career_alt_titles(c, cid, raw_alt_titles):
+    """Replace admin-managed alternate titles for a career while preserving non-empty entries."""
+    c.execute('DELETE FROM career_alternate_titles WHERE career_id=?', (cid,))
+    seen = set()
+    for line in (raw_alt_titles or '').replace(',', '\n').splitlines():
+        title = line.strip()
+        if title and title.lower() not in seen:
+            seen.add(title.lower())
+            c.execute(
+                'INSERT OR IGNORE INTO career_alternate_titles(career_id, title, short_title, source) VALUES(?,?,?,?)',
+                (cid, title, '', 'admin'),
+            )
+
+
+@app.route('/admin/career', methods=['GET', 'POST'])
+@logged
+@role('admin')
+def add_career():
+    c = db()
+    skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    if request.method == 'POST':
+        name = request.form['name'].strip()
+        desc = request.form.get('description', '').strip()
+        resp = request.form.get('responsibilities', '').strip()
+        onet_code = request.form.get('onet_code', '').strip() or None
+        edu = request.form.get('education_level', '').strip()
+        category = request.form.get('category', '').strip() or classify_category(onet_code or '', name)
+        is_active = 1 if request.form.get('is_active') else 0
+        cur = c.execute(
+            'INSERT INTO careers(name,description,onet_code,category,source,education_level,responsibilities,is_active) VALUES(?,?,?,?,?,?,?,?)',
+            (name, desc, onet_code, category, 'admin', edu, resp, is_active),
+        )
+        cid = cur.lastrowid
+        _save_career_alt_titles(c, cid, request.form.get('alt_titles', ''))
+        for s in skills:
+            if request.form.get(f's{s["id"]}'):
+                c.execute(
+                    'INSERT INTO career_skills(career_id,skill_id,required,priority,source) VALUES(?,?,?,?,?)',
+                    (cid, s['id'], int(request.form.get(f'l{s["id"]}', 3)), request.form.get(f'p{s["id"]}', 'Medium'), 'admin'),
+                )
+        c.commit()
+        c.close()
+        flash('Career added.', 'success')
+        return redirect(url_for('admin'))
+    c.close()
+    return render_template(
+        'admin/add_career.html',
+        skills=skills,
+        categories=CATEGORIES,
+        education_options=EDUCATION_LEVEL_ORDER,
+        career=None,
+        mapped={},
+        alt_titles_text='',
+    )
+
+
+@app.route('/admin/career/<int:cid>/edit', methods=['GET', 'POST'])
+@logged
+@role('admin')
+def edit_career(cid):
+    c = db()
+    career = c.execute('SELECT * FROM careers WHERE id=?', (cid,)).fetchone()
+    if not career:
+        c.close()
+        flash('Career not found.', 'warning')
+        return redirect(url_for('admin'))
+    skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    if request.method == 'POST':
+        name = request.form['name'].strip()
+        desc = request.form.get('description', '').strip()
+        resp = request.form.get('responsibilities', '').strip()
+        onet_code = request.form.get('onet_code', '').strip() or None
+        edu = request.form.get('education_level', '').strip()
+        category = request.form.get('category', '').strip() or classify_category(onet_code or '', name)
+        is_active = 1 if request.form.get('is_active') else 0
+        c.execute(
+            'UPDATE careers SET name=?, description=?, onet_code=?, category=?, education_level=?, responsibilities=?, is_active=? WHERE id=?',
+            (name, desc, onet_code, category, edu, resp, is_active, cid),
+        )
+        _save_career_alt_titles(c, cid, request.form.get('alt_titles', ''))
+        existing_map = {
+            r['skill_id']: r for r in c.execute('SELECT * FROM career_skills WHERE career_id=?', (cid,)).fetchall()
+        }
+        c.execute('DELETE FROM career_skills WHERE career_id=?', (cid,))
+        for s in skills:
+            if request.form.get(f's{s["id"]}'):
+                prev = existing_map.get(s['id'])
+                req_lv = int(request.form.get(f'l{s["id"]}', 3))
+                prio = request.form.get(f'p{s["id"]}', 'Medium')
+                imp = prev['importance'] if prev else None
+                olv = prev['onet_level'] if prev else None
+                src = prev['source'] if (prev and prev['required'] == req_lv and prev['priority'] == prio) else 'admin'
+                c.execute(
+                    'INSERT INTO career_skills(career_id,skill_id,required,priority,importance,onet_level,source) VALUES(?,?,?,?,?,?,?)',
+                    (cid, s['id'], req_lv, prio, imp, olv, src),
+                )
+        c.commit()
+        c.close()
+        flash('Career and skill mappings updated.', 'success')
+        return redirect(url_for('admin'))
+
+    mapped = {
+        r['skill_id']: r for r in c.execute('SELECT * FROM career_skills WHERE career_id=?', (cid,)).fetchall()
+    }
+    alt_rows = c.execute('SELECT title FROM career_alternate_titles WHERE career_id=? ORDER BY title', (cid,)).fetchall()
+    alt_titles_text = '\n'.join(r['title'] for r in alt_rows)
+    c.close()
+    return render_template(
+        'admin/add_career.html',
+        skills=skills,
+        categories=CATEGORIES,
+        education_options=EDUCATION_LEVEL_ORDER,
+        career=career,
+        mapped=mapped,
+        alt_titles_text=alt_titles_text,
+    )
+
+
+@app.route('/admin/career/<int:cid>/toggle', methods=['POST'])
+@logged
+@role('admin')
+def toggle_career(cid):
+    c = db()
+    career = c.execute('SELECT id, name, is_active FROM careers WHERE id=?', (cid,)).fetchone()
+    if not career:
+        c.close()
+        flash('Career not found.', 'warning')
+    else:
+        new_state = 0 if career['is_active'] else 1
+        c.execute('UPDATE careers SET is_active=? WHERE id=?', (new_state, cid))
+        c.commit()
+        c.close()
+        flash(f'Career "{career["name"]}" is now {"active" if new_state else "deactivated"}.', 'success')
+    return redirect(url_for('admin', career_q=request.args.get('career_q', ''), career_category=request.args.get('career_category', ''), career_page=request.args.get('career_page', 1)))
+
+
+@app.route('/admin/question', methods=['GET', 'POST'])
+@logged
+@role('admin')
+def add_question():
+    c = db()
+    skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    if request.method == 'POST':
+        c.execute(
+            'INSERT INTO questions(skill_id,question,a,b,c,d,answer) VALUES(?,?,?,?,?,?,?)',
+            (int(request.form['skill']), request.form['question'], request.form['a'], request.form['b'], request.form['c'], request.form['d'], request.form['answer']),
+        )
+        c.commit()
+        c.close()
+        flash('Question added.', 'success')
+        return redirect(url_for('admin'))
+    c.close()
+    return render_template('admin/add_question.html', skills=skills)
+
+
+if __name__ == '__main__':
+    init()
+    app.run(debug=True)

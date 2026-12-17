@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Skill Assessments — CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+    <div>
+      <span class="cp-eyebrow mb-2">Step 2 · MCQ Estimation</span>
+      <h1 class="h2 mb-1">Skill Assessments</h1>
+      <p class="text-muted mb-0">Take application-provided MCQ tests for the skills you selected to estimate your 0–5 proficiency level.</p>
+    </div>
+    <a class="btn btn-cp-outline" href="{{ url_for('results') }}"><i class="bi bi-bar-chart-steps me-1"></i>View Skill Gaps</a>
+  </div>
+
+  <div class="row g-4">
+    {% for s in skills %}
+      {% set latest_res = latest_map.get(s.id) %}
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="cp-icon-box"><i class="bi bi-journal-code"></i></div>
+            {% if latest_res %}
+              <span class="cp-status cp-status-met">Level {{ latest_res.level }}/5</span>
+            {% else %}
+              <span class="cp-status cp-status-pending">Not Assessed</span>
+            {% endif %}
+          </div>
+          <h4 class="h5 mb-1">{{ s.name }}</h4>
+          <p class="small text-muted mb-3">
+            {{ q_counts.get(s.id, 0) }} question{{ 's' if q_counts.get(s.id, 0) != 1 else '' }} available
+            {% if latest_res %} · Last score: {{ '%.0f'|format(latest_res.score) }}%{% endif %}
+          </p>
+          <div class="mt-auto">
+            <a class="btn {{ 'btn-cp-outline' if latest_res else 'btn-cp-primary' }} w-100" href="{{ url_for('test', sid=s.id) }}">
+              <i class="bi bi-play-circle me-1"></i>{{ 'Retake Test' if latest_res else 'Start Test' }}
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="cp-card p-5 text-center">
+          <h5 class="mb-2">No Current Skills Selected</h5>
+          <p class="text-muted mb-3">Select your current skills first so we can prepare your assessments.</p>
+          <a class="btn btn-cp-primary" href="{{ url_for('setup') }}">Choose Career &amp; Skills</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

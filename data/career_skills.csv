@@ -1,0 +1,16 @@
+career_id,skill_name,required_level,priority
+1,Python,3,High
+1,SQL,4,High
+1,Statistics,3,High
+1,Excel,3,Medium
+1,Data Visualization,3,Medium
+2,Python,4,High
+2,SQL,3,Medium
+2,Problem Solving,4,High
+2,Git,2,Medium
+2,HTML,2,Low
+3,HTML,4,High
+3,CSS,4,High
+3,JavaScript,4,High
+3,Python,2,Low
+3,Git,2,Medium

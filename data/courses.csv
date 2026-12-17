@@ -1,0 +1,14 @@
+course_id,title,description,platform,skill,level,url
+1,Python for Everybody,Learn Python basics data structures and problem solving,Coursera,Python,Beginner,https://www.coursera.org/specializations/python
+2,Intermediate Python,Learn modules file handling exceptions and object oriented programming,YouTube,Python,Intermediate,https://www.youtube.com/results?search_query=intermediate+python
+3,SQL for Data Science,Learn SQL queries filtering joins and grouping,Coursera,SQL,Beginner,https://www.coursera.org/learn/learn-sql-basics-data-science
+4,Advanced SQL Practice,Practise joins subqueries and window functions,YouTube,SQL,Advanced,https://www.youtube.com/results?search_query=advanced+sql
+5,Excel Skills for Business,Learn formulas charts lookup functions and spreadsheet analysis,Coursera,Excel,Beginner,https://www.coursera.org/specializations/excel
+6,Advanced Excel,Learn lookup functions pivot tables and data cleaning,YouTube,Excel,Intermediate,https://www.youtube.com/results?search_query=advanced+excel
+7,Statistics for Data Analysis,Learn mean median variance standard deviation and correlation,YouTube,Statistics,Beginner,https://www.youtube.com/results?search_query=statistics+for+data+analysis
+8,HTML Fundamentals,Learn semantic HTML forms links images and page structure,YouTube,HTML,Beginner,https://www.youtube.com/results?search_query=html+full+course
+9,CSS Complete Guide,Learn selectors box model responsive styling and layouts,YouTube,CSS,Beginner,https://www.youtube.com/results?search_query=css+full+course
+10,JavaScript Basics,Learn variables functions arrays objects and DOM interaction,YouTube,JavaScript,Beginner,https://www.youtube.com/results?search_query=javascript+for+beginners
+11,Problem Solving with Algorithms,Learn algorithms logic loops and debugging,YouTube,Problem Solving,Beginner,https://www.youtube.com/results?search_query=programming+problem+solving
+12,Git and GitHub,Learn version control commits branches and collaboration,YouTube,Git,Beginner,https://www.youtube.com/results?search_query=git+github+beginner
+13,Data Visualization Fundamentals,Learn charts dashboards and communicating insights,YouTube,Data Visualization,Beginner,https://www.youtube.com/results?search_query=data+visualization+basics

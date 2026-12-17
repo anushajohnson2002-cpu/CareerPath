@@ -1,0 +1,23 @@
+{% macro brand_logo(variant='dark', size='md') %}
+<span class="cp-logo cp-logo-{{ variant }} cp-logo-{{ size }}">
+  <svg class="cp-logo-mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="cpGrad-{{ variant }}-{{ size }}" x1="4" y1="36" x2="36" y2="4" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#1E2B66"/>
+        <stop offset="55%" stop-color="#4F46E5"/>
+        <stop offset="100%" stop-color="#0D9488"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#cpGrad-{{ variant }}-{{ size }})"/>
+    <!-- Winding upward career path -->
+    <path d="M11 29C11 23 18 23 20 18.5C22 14 27 14.5 29 10" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- Arrowhead / upward milestone -->
+    <path d="M24.5 10H29.5V15" stroke="#5EEAD4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Graduation cap diamond accent on start/milestone -->
+    <circle cx="11" cy="29" r="2.6" fill="#5EEAD4"/>
+    <path d="M12.5 12.5L17.5 10L22.5 12.5L17.5 15L12.5 12.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+    <path d="M15 14V16.8C15 17.5 16.1 18.2 17.5 18.2C18.9 18.2 20 17.5 20 16.8V14" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>
+  <span class="cp-logo-text">Career<span>Path</span></span>
+</span>
+{% endmacro %}

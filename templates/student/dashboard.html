@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard — CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <!-- Welcome Banner -->
+  <div class="cp-page-banner mb-4">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-8">
+        <span class="cp-hero-badge mb-2"><i class="bi bi-person-workspace"></i> Student Workspace</span>
+        <h1 class="h2 mb-1">Welcome, {{ name }}</h1>
+        <p class="text-light text-opacity-75 mb-0">
+          {% if ca %}
+            Tracking readiness for <strong>{{ ca.name }}</strong>. Review your skill assessments, skill gaps, and recommended learning roadmap below.
+          {% else %}
+            Start by choosing your target career and selecting the skills you already know.
+          {% endif %}
+        </p>
+      </div>
+      <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+        <a class="btn btn-light fw-semibold" href="{{ url_for('setup') }}">
+          <i class="bi bi-sliders me-1"></i>{{ 'Update Career & Skills' if ca else 'Choose Career & Skills' }}
+        </a>
+        <a class="btn btn-cp-teal" href="{{ url_for('assess') }}">
+          <i class="bi bi-pencil-square me-1"></i>Assess Skills
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Stat Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="cp-stat-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="small fw-semibold text-muted">Target Career</span>
+          <span class="cp-icon-box" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-briefcase"></i></span>
+        </div>
+        <div class="cp-stat-value fs-5">{{ ca.name if ca else 'Not Selected' }}</div>
+        <div class="small text-muted mt-1">{{ req_count }} required skill{{ 's' if req_count != 1 else '' }}</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="cp-stat-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="small fw-semibold text-muted">Current Skills</span>
+          <span class="cp-icon-box cp-icon-box-violet" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-tags"></i></span>
+        </div>
+        <div class="cp-stat-value">{{ sk|length }}</div>
+        <div class="small text-muted mt-1">Selected for assessment</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="cp-stat-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="small fw-semibold text-muted">Assessments Completed</span>
+          <span class="cp-icon-box cp-icon-box-teal" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-patch-check"></i></span>
+        </div>
+        <div class="cp-stat-value">{{ rs|length }}</div>
+        <div class="small text-muted mt-1">{{ pending_skills|length }} awaiting test</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="cp-stat-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="small fw-semibold text-muted">Courses Completed</span>
+          <span class="cp-icon-box cp-icon-box-navy" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-mortarboard"></i></span>
+        </div>
+        <div class="cp-stat-value">{{ progress_summary.completed }} / {{ progress_summary.total }}</div>
+        <div class="small text-muted mt-1">{{ progress_summary.in_progress }} in progress</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Career, Current Skills, Assessments -->
+    <div class="col-lg-6 d-grid gap-4 align-content-start">
+      <!-- Career Selection Card -->
+      <div class="cp-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="bi bi-compass me-2 text-primary"></i>Target Career</h5>
+          <a class="btn btn-sm btn-cp-outline" href="{{ url_for('setup') }}">{{ 'Change' if ca else 'Select' }}</a>
+        </div>
+        {% if ca %}
+          <h4 class="h5 mb-1">{{ ca.name }}</h4>
+          <p class="text-muted small mb-0">{{ ca.description }}</p>
+        {% else %}
+          <div class="p-3 rounded-3 bg-light border text-muted small">
+            No career selected yet. <a href="{{ url_for('setup') }}" class="fw-semibold">Choose your target career</a> to unlock skill gap analysis and course recommendations.
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Current Skills Card -->
+      <div class="cp-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="bi bi-layers me-2 text-primary"></i>Current Skills</h5>
+          <a class="btn btn-sm btn-cp-outline" href="{{ url_for('setup') }}">Edit Skills</a>
+        </div>
+        {% if sk %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for s in sk %}
+              <span class="cp-skill-pill"><i class="bi bi-check2-circle"></i>{{ s.name }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No skills selected yet. Select skills you know on the Career &amp; Skills page.</p>
+        {% endif %}
+      </div>
+
+      <!-- Assessment Status Card -->
+      <div class="cp-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="bi bi-clipboard-check me-2 text-primary"></i>Assessment Status</h5>
+          <a class="btn btn-sm btn-cp-primary" href="{{ url_for('assess') }}">All Assessments</a>
+        </div>
+
+        {% if rs %}
+          <div class="d-grid gap-3 mb-3">
+            {% for r in rs %}
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold">{{ r.name }}</span>
+                  <span class="small fw-bold" style="color: var(--cp-indigo);">{{ '%.0f'|format(r.score) }}% · Level {{ r.level }}/5</span>
+                </div>
+                <div class="cp-progress">
+                  <div class="cp-progress-bar" style="width: {{ (r.level / 5 * 100)|round|int }}%;"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-3">No assessments completed yet.</p>
+        {% endif %}
+
+        {% if pending_skills %}
+          <div class="pt-3 border-top">
+            <div class="small fw-semibold text-muted mb-2">Pending Assessments</div>
+            <div class="d-flex flex-wrap gap-2">
+              {% for ps in pending_skills %}
+                <a class="btn btn-sm btn-cp-outline" href="{{ url_for('test', sid=ps.id) }}">
+                  <i class="bi bi-play-fill me-1"></i>{{ ps.name }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Skill Gap Summary & Learning Roadmap / Progress -->
+    <div class="col-lg-6 d-grid gap-4 align-content-start">
+      <!-- Skill Gap Summary -->
+      <div class="cp-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="bi bi-bar-chart-steps me-2 text-primary"></i>Skill Gap Summary</h5>
+          <a class="btn btn-sm btn-cp-outline" href="{{ url_for('results') }}">Full Analysis</a>
+        </div>
+
+        {% if ca and gap_rows %}
+          <div class="row g-2 mb-3 text-center">
+            <div class="col-3">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="fw-bold text-success fs-5">{{ gap_counts.met }}</div>
+                <div class="small text-muted">Met</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="fw-bold text-warning fs-5">{{ gap_counts.weak }}</div>
+                <div class="small text-muted">Weak</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="fw-bold text-danger fs-5">{{ gap_counts.missing }}</div>
+                <div class="small text-muted">Missing</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="fw-bold text-secondary fs-5">{{ gap_counts.pending }}</div>
+                <div class="small text-muted">Pending</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            {% for g in gap_rows %}
+              <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded-3 border bg-white">
+                <div>
+                  <span class="fw-semibold">{{ g.name }}</span>
+                  <span class="small text-muted ms-2">Req L{{ g.required }} · {{ g.priority }}</span>
+                </div>
+                <span class="cp-status {{ 'cp-status-met' if g.status == 'Met' else ('cp-status-weak' if g.status == 'Weak' else ('cp-status-missing' if g.status == 'Missing' else 'cp-status-pending')) }}">
+                  {{ g.status }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">Select a target career to see how your assessed skills compare against role requirements.</p>
+        {% endif %}
+      </div>
+
+      <!-- Recommended Courses & Progress Tracking -->
+      <div class="cp-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="bi bi-signpost-2 me-2 text-primary"></i>Learning Roadmap &amp; Progress</h5>
+          <a class="btn btn-sm btn-cp-primary" href="{{ url_for('roadmap') }}">Open Roadmap</a>
+        </div>
+
+        {% if tracked_courses %}
+          <div class="d-grid gap-2">
+            {% for tc in tracked_courses %}
+              <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center gap-3">
+                <div>
+                  <div class="fw-semibold small">{{ tc.title }}</div>
+                  <div class="small text-muted">{{ tc.skill }} · {{ tc.platform }}</div>
+                </div>
+                <span class="cp-status {{ 'cp-status-met' if tc.status == 'Completed' else ('cp-status-weak' if tc.status == 'In Progress' else 'cp-status-pending') }}">
+                  {{ tc.status }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        {% elif preview_courses %}
+          <p class="small text-muted mb-2">Courses aligned with your current skill gaps (open Roadmap to track progress):</p>
+          <div class="d-grid gap-2">
+            {% for pc in preview_courses %}
+              <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center gap-3">
+                <div>
+                  <div class="fw-semibold small">{{ pc.title }}</div>
+                  <div class="small text-muted">{{ pc.skill }} · {{ pc.platform }} · {{ pc.level }}</div>
+                </div>
+                <a class="btn btn-sm btn-cp-outline" href="{{ url_for('roadmap') }}">View</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">Complete skill assessments or open your Learning Roadmap to generate personalised TF-IDF course recommendations.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

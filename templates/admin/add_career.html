@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit Career' if career else 'Add Career' }} — Admin · CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5" style="max-width: 940px;">
+  <div class="mb-4">
+    <span class="cp-eyebrow mb-2">Admin · Career Management</span>
+    <h1 class="h2 mb-1">{{ 'Edit Career: ' ~ career.name if career else 'Add Career' }}</h1>
+    <p class="text-muted mb-0">Manage individual career details, category, education level, responsibilities, related search titles, and required skill levels.</p>
+  </div>
+
+  <form method="post" action="{{ url_for('edit_career', cid=career.id) if career else url_for('add_career') }}" class="cp-card p-4 p-md-5">
+    <div class="row g-3 mb-3">
+      <div class="col-md-8">
+        <label class="form-label fw-semibold" for="career-name">Career Name</label>
+        <input class="form-control" id="career-name" name="name" value="{{ career.name if career else '' }}" placeholder="e.g. Automation Test Engineer" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold" for="career-code">O*NET-SOC Code (optional)</label>
+        <input class="form-control font-monospace" id="career-code" name="onet_code" value="{{ career.onet_code or '' if career else '' }}" placeholder="e.g. 15-1253.00">
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold" for="career-category">Category</label>
+        <select class="form-select" id="career-category" name="category">
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if career and career.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold" for="career-edu">Education Level (optional)</label>
+        <select class="form-select" id="career-edu" name="education_level">
+          <option value="">Not specified</option>
+          {% for edu in education_options %}
+            <option value="{{ edu }}" {% if career and career.education_level == edu %}selected{% endif %}>{{ edu }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="career-desc">Description</label>
+      <textarea class="form-control" id="career-desc" name="description" rows="3" placeholder="Brief summary of career responsibilities">{{ career.description if career else '' }}</textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="career-resp">Responsibilities (one per line)</label>
+      <textarea class="form-control" id="career-resp" name="responsibilities" rows="4" placeholder="Enter key responsibilities, one per line">{{ career.responsibilities if career else '' }}</textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="career-alts">Related Job Titles / Search Aliases (one per line or comma-separated)</label>
+      <textarea class="form-control" id="career-alts" name="alt_titles" rows="3" placeholder="Alternate job titles used to help students search for this career">{{ alt_titles_text }}</textarea>
+    </div>
+
+    <div class="form-check form-switch mb-4">
+      <input class="form-check-input" type="checkbox" role="switch" id="career-active" name="is_active" {% if not career or career.is_active %}checked{% endif %}>
+      <label class="form-check-label fw-semibold" for="career-active">Active in student career directory</label>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 pt-3 border-top">
+      <h5 class="mb-0">Required Skills &amp; Proficiency Levels</h5>
+      <input class="form-control form-control-sm" id="admin-skill-filter" type="search" placeholder="Filter skills..." style="max-width: 220px;">
+    </div>
+    <div class="d-grid gap-2 mb-4" id="admin-skills-list" style="max-height: 440px; overflow-y: auto;">
+      {% for s in skills %}
+        {% set m = mapped.get(s.id) %}
+        <div class="row g-2 align-items-center p-2 px-3 rounded-3 border bg-light" data-admin-skill="{{ s.name|lower }}">
+          <div class="col-md-4">
+            <label class="form-check-label d-flex align-items-center gap-2 fw-semibold" for="admin-s{{ s.id }}">
+              <input class="form-check-input mt-0" type="checkbox" name="s{{ s.id }}" id="admin-s{{ s.id }}" {% if m %}checked{% endif %}>
+              <span>{{ s.name }}</span>
+            </label>
+          </div>
+          <div class="col-6 col-md-4">
+            <select class="form-select form-select-sm" name="l{{ s.id }}" aria-label="Required level for {{ s.name }}">
+              {% set cur_lv = m.required if m else 3 %}
+              {% for n in range(1, 6) %}
+                <option value="{{ n }}" {% if cur_lv == n %}selected{% endif %}>Required Level {{ n }}/5</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6 col-md-4">
+            {% set cur_prio = m.priority if m else 'Medium' %}
+            <select class="form-select form-select-sm" name="p{{ s.id }}" aria-label="Priority for {{ s.name }}">
+              <option value="High" {% if cur_prio == 'High' %}selected{% endif %}>High Priority</option>
+              <option value="Medium" {% if cur_prio == 'Medium' %}selected{% endif %}>Medium Priority</option>
+              <option value="Low" {% if cur_prio == 'Low' %}selected{% endif %}>Low Priority</option>
+            </select>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-cp-primary px-4" type="submit"><i class="bi bi-check2-circle me-1"></i>{{ 'Update Career' if career else 'Save Career' }}</button>
+      <a class="btn btn-cp-outline" href="{{ url_for('admin') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const inp = document.getElementById('admin-skill-filter');
+    const items = document.querySelectorAll('[data-admin-skill]');
+    if (inp) {
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim().toLowerCase();
+        items.forEach((el) => {
+          el.classList.toggle('d-none', q && !el.getAttribute('data-admin-skill').includes(q));
+        });
+      });
+    }
+  });
+</script>
+{% endblock %}

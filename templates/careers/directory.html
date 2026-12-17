@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block title %}Explore Careers — CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <!-- Header Banner -->
+  <div class="cp-page-banner mb-4">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-8">
+        <span class="cp-hero-badge mb-2"><i class="bi bi-compass"></i> {{ total_all }} Individual Careers</span>
+        <h1 class="h2 mb-1">Explore Careers</h1>
+        <p class="text-light text-opacity-75 mb-0">
+          Find the right career for your interests, skills and goals.
+        </p>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        {% if session.get('role') == 'student' %}
+          {% if current_career %}
+            <a class="btn btn-cp-teal" href="{{ url_for('career_detail', cid=current_career.id) }}">
+              <i class="bi bi-check-circle me-1"></i>Current: {{ current_career.name }}
+            </a>
+          {% else %}
+            <a class="btn btn-light fw-semibold" href="{{ url_for('setup') }}"><i class="bi bi-sliders me-1"></i>Career &amp; Skill Setup</a>
+          {% endif %}
+        {% elif not session.get('uid') %}
+          <a class="btn btn-cp-teal" href="{{ url_for('register') }}">Create Student Account</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Multi-Filter Form -->
+  <form method="get" action="{{ url_for('careers_directory') }}" class="cp-card p-3 p-md-4 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-4">
+        <label class="form-label small fw-semibold" for="dir-q">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input class="form-control border-start-0" id="dir-q" type="search" name="q" value="{{ q }}" placeholder="Search careers, job titles or skills...">
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-3">
+        <label class="form-label small fw-semibold" for="dir-cat">Category</label>
+        <select class="form-select" id="dir-cat" name="category">
+          <option value="">All Categories ({{ total_all }})</option>
+          {% for cat, cnt in cat_counts %}
+            <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }} ({{ cnt }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-semibold" for="dir-skill">Required Skill</label>
+        <select class="form-select" id="dir-skill" name="skill">
+          <option value="">Any Skill</option>
+          {% for sk_name in filter_skills %}
+            <option value="{{ sk_name }}" {% if skill == sk_name %}selected{% endif %}>{{ sk_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4 col-lg-3">
+        <label class="form-label small fw-semibold" for="dir-edu">Education Level</label>
+        <select class="form-select" id="dir-edu" name="education">
+          <option value="">Any Education Level</option>
+          {% for edu in education_options %}
+            <option value="{{ edu }}" {% if education == edu %}selected{% endif %}>{{ edu }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-cp-primary" type="submit">
+          <i class="bi bi-funnel me-1"></i>Apply Filters
+        </button>
+        {% if q or category or skill or education %}
+          <a class="btn btn-cp-outline" href="{{ url_for('careers_directory') }}">
+            <i class="bi bi-x-circle me-1"></i>Clear Filters
+          </a>
+        {% endif %}
+      </div>
+      <div class="small text-muted">Showing 20 careers per page</div>
+    </div>
+
+    <!-- Category Quick Pills -->
+    <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+      <a class="cp-filter-pill text-decoration-none {% if not category %}active{% endif %}" href="{{ url_for('careers_directory', q=q, skill=skill, education=education) }}">
+        All ({{ total_all }})
+      </a>
+      {% for cat, cnt in cat_counts %}
+        <a class="cp-filter-pill text-decoration-none {% if category == cat %}active{% endif %}" href="{{ url_for('careers_directory', q=q, category=cat, skill=skill, education=education) }}">
+          {{ cat }} ({{ cnt }})
+        </a>
+      {% endfor %}
+    </div>
+  </form>
+
+  <!-- Result Summary -->
+  {% set start_idx = ((page - 1) * per_page + 1) if total > 0 else 0 %}
+  {% set end_idx = [page * per_page, total]|min %}
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+    <div class="small text-muted">
+      Showing <strong>{{ start_idx }}–{{ end_idx }}</strong> of <strong>{{ total }}</strong> career{{ 's' if total != 1 else '' }}
+      {% if category %} in <strong>{{ category }}</strong>{% endif %}
+      {% if skill %} requiring <strong>{{ skill }}</strong>{% endif %}
+      {% if education %} · <strong>{{ education }}</strong>{% endif %}
+      {% if q %} · matching "<strong>{{ q }}</strong>"{% endif %}
+    </div>
+    <div class="small text-muted">Page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong></div>
+  </div>
+
+  <!-- Individual Career Cards Grid -->
+  <div class="row g-4">
+    {% for ca in rows %}
+      {% set reqs = skills_map.get(ca.id, []) %}
+      {% set is_selected = current_career and current_career.id == ca.id %}
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column {% if is_selected %}border-primary border-2{% endif %}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="cp-skill-pill cp-skill-pill-teal">{{ ca.category }}</span>
+            {% if is_selected %}
+              <span class="cp-status cp-status-met"><i class="bi bi-check2"></i> Selected</span>
+            {% elif ca.education_level %}
+              <span class="badge text-bg-light border text-secondary">{{ ca.education_level }}</span>
+            {% endif %}
+          </div>
+
+          <h4 class="h5 mb-2">
+            <a class="text-decoration-none" style="color: var(--cp-navy-deep);" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
+          </h4>
+          <p class="text-muted small mb-3">
+            {{ ca.description[:150] }}{% if ca.description|length > 150 %}...{% endif %}
+          </p>
+
+          {% if reqs %}
+            <div class="mb-3">
+              <div class="small fw-semibold text-secondary mb-1">Key Skills</div>
+              <div class="d-flex flex-wrap gap-1">
+                {% for r in reqs[:4] %}
+                  <span class="cp-skill-pill">{{ r.name }}</span>
+                {% endfor %}
+                {% if ca.skill_cnt > 4 %}
+                  <span class="badge text-bg-light border text-muted">+{{ ca.skill_cnt - 4 }} more</span>
+                {% endif %}
+              </div>
+            </div>
+          {% else %}
+            <div class="mb-3 small text-muted">
+              <i class="bi bi-info-circle me-1"></i>No published skill ratings for this code
+            </div>
+          {% endif %}
+
+          <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+            <a class="btn btn-sm btn-cp-outline" href="{{ url_for('career_detail', cid=ca.id) }}">
+              View Details
+            </a>
+            {% if session.get('role') == 'student' %}
+              <form method="post" action="{{ url_for('select_career', cid=ca.id) }}" class="m-0">
+                <button class="btn btn-sm btn-cp-primary" type="submit">
+                  {{ 'Selected' if is_selected else 'Select Career' }}
+                </button>
+              </form>
+            {% else %}
+              <a class="btn btn-sm btn-cp-primary" href="{{ url_for('career_detail', cid=ca.id) }}">Explore</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="cp-card p-5 text-center">
+          <h5 class="mb-2">No Careers Matched Your Filters</h5>
+          <p class="text-muted mb-3">Try adjusting your search keywords or clearing active filters.</p>
+          <a class="btn btn-cp-primary" href="{{ url_for('careers_directory') }}">Clear Filters</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+    <nav class="mt-5" aria-label="Career directory pagination">
+      <ul class="pagination justify-content-center flex-wrap gap-1">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+          <a class="page-link rounded-3" href="{{ url_for('careers_directory', q=q, category=category, skill=skill, education=education, page=page-1) }}">Previous</a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+          {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+              <a class="page-link rounded-3" href="{{ url_for('careers_directory', q=q, category=category, skill=skill, education=education, page=p) }}">{{ p }}</a>
+            </li>
+          {% elif p == page - 3 or p == page + 3 %}
+            <li class="page-item disabled"><span class="page-link border-0 bg-transparent">...</span></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+          <a class="page-link rounded-3" href="{{ url_for('careers_directory', q=q, category=category, skill=skill, education=education, page=page+1) }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <!-- Admin Banner -->
+  <div class="cp-page-banner mb-4">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-7">
+        <span class="cp-hero-badge mb-2"><i class="bi bi-shield-check"></i> Administration Console</span>
+        <h1 class="h2 mb-1">CareerPath Management Dashboard</h1>
+        <p class="text-light text-opacity-75 mb-0">Manage {{ total_careers }} careers, {{ total_alt_titles }} alternate job titles, skills, assessments, courses, and students.</p>
+      </div>
+      <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+        <a class="btn btn-light fw-semibold" href="{{ url_for('add_career') }}"><i class="bi bi-plus-circle me-1"></i>Add Career</a>
+        <a class="btn btn-light fw-semibold" href="{{ url_for('add_question') }}"><i class="bi bi-plus-circle me-1"></i>Add Question</a>
+        <a class="btn btn-cp-teal" href="{{ url_for('add_course') }}"><i class="bi bi-plus-circle me-1"></i>Add Course</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overview Stat Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Careers</div>
+        <div class="cp-stat-value">{{ total_careers }}</div>
+        <div class="small text-muted">{{ active_careers }} active</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Skills</div>
+        <div class="cp-stat-value">{{ skills|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Questions</div>
+        <div class="cp-stat-value">{{ questions|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Courses</div>
+        <div class="cp-stat-value">{{ courses|length }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-lg">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Registered Students</div>
+        <div class="cp-stat-value">{{ users|length }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-pills gap-2 mb-4" id="adminTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="cp-filter-pill active" id="tab-careers" data-bs-toggle="pill" data-bs-target="#pane-careers" type="button" role="tab">Careers ({{ total_careers }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="cp-filter-pill" id="tab-skills" data-bs-toggle="pill" data-bs-target="#pane-skills" type="button" role="tab">Skills ({{ skills|length }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="cp-filter-pill" id="tab-questions" data-bs-toggle="pill" data-bs-target="#pane-questions" type="button" role="tab">Questions ({{ questions|length }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="cp-filter-pill" id="tab-courses" data-bs-toggle="pill" data-bs-target="#pane-courses" type="button" role="tab">Courses ({{ courses|length }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="cp-filter-pill" id="tab-students" data-bs-toggle="pill" data-bs-target="#pane-students" type="button" role="tab">Students ({{ users|length }})</button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Careers Management (Searchable & Paginated) -->
+    <div class="tab-pane fade show active" id="pane-careers" role="tabpanel">
+      <div class="cp-card overflow-hidden">
+        <div class="p-4 border-bottom">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div>
+              <h5 class="mb-0">Career Management</h5>
+              <small class="text-muted">Showing {{ career_dir.rows|length }} of {{ career_dir.total }} matched career(s) (Page {{ career_dir.page }} of {{ career_dir.total_pages }})</small>
+            </div>
+            <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_career') }}"><i class="bi bi-plus-lg me-1"></i>Add Career</a>
+          </div>
+          <form method="get" action="{{ url_for('admin') }}" class="row g-2">
+            <div class="col-md-5">
+              <input class="form-control form-control-sm" type="search" name="career_q" value="{{ career_q }}" placeholder="Search title, O*NET code, or alternate title...">
+            </div>
+            <div class="col-md-4">
+              <select class="form-select form-select-sm" name="career_category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                  <option value="{{ cat }}" {% if career_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button class="btn btn-sm btn-cp-primary flex-grow-1" type="submit">Filter</button>
+              {% if career_q or career_category %}
+                <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin') }}">Reset</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table cp-table mb-0">
+            <thead>
+              <tr>
+                <th>Career</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Skills</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for x in career_dir.rows %}
+                {% set mapped_skills = career_dir.skills_map.get(x.id, []) %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ x.name }}</div>
+                    <div class="small text-muted">
+                      {% if x.onet_code %}<span class="font-monospace">{{ x.onet_code }}</span> · {% endif %}
+                      {{ x.alt_cnt }} related titles
+                    </div>
+                  </td>
+                  <td><span class="cp-skill-pill cp-skill-pill-teal">{{ x.category }}</span></td>
+                  <td>
+                    {% if x.is_active %}
+                      <span class="cp-status cp-status-met">Active</span>
+                    {% else %}
+                      <span class="cp-status cp-status-pending">Deactivated</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      {% for rs in mapped_skills[:4] %}
+                        <span class="cp-skill-pill">{{ rs.name }} (L{{ rs.required }})</span>
+                      {% else %}
+                        <span class="text-muted small">None mapped</span>
+                      {% endfor %}
+                      {% if x.skill_cnt > 4 %}
+                        <span class="badge text-bg-light border text-muted">+{{ x.skill_cnt - 4 }} more</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      <a class="btn btn-sm btn-cp-outline" href="{{ url_for('edit_career', cid=x.id) }}">Edit</a>
+                      <a class="btn btn-sm btn-cp-outline" href="{{ url_for('career_detail', cid=x.id) }}">View</a>
+                      <form method="post" action="{{ url_for('toggle_career', cid=x.id, career_q=career_q, career_category=career_category, career_page=career_dir.page) }}" class="m-0">
+                        <button class="btn btn-sm {{ 'btn-outline-danger' if x.is_active else 'btn-outline-success' }}" type="submit">
+                          {{ 'Deactivate' if x.is_active else 'Activate' }}
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No careers matched your filter.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if career_dir.total_pages > 1 %}
+          <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="small text-muted">Page {{ career_dir.page }} of {{ career_dir.total_pages }}</span>
+            <div class="d-flex gap-1">
+              {% if career_dir.page > 1 %}
+                <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', career_q=career_q, career_category=career_category, career_page=career_dir.page-1) }}">Previous</a>
+              {% endif %}
+              {% if career_dir.page < career_dir.total_pages %}
+                <a class="btn btn-sm btn-cp-primary" href="{{ url_for('admin', career_q=career_q, career_category=career_category, career_page=career_dir.page+1) }}">Next</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Skills Management -->
+    <div class="tab-pane fade" id="pane-skills" role="tabpanel">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="cp-card overflow-hidden">
+            <div class="p-4 border-bottom">
+              <h5 class="mb-0">Skill Catalog</h5>
+              <small class="text-muted">Skills referenced by careers, assessments, and courses</small>
+            </div>
+            <div class="table-responsive">
+              <table class="table cp-table mb-0">
+                <thead>
+                  <tr>
+                    <th>Skill Name</th>
+                    <th>Careers</th>
+                    <th>Questions</th>
+                    <th>Courses</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for s in skills %}
+                    <tr>
+                      <td class="fw-semibold">{{ s.name }}</td>
+                      <td>{{ s.career_cnt }}</td>
+                      <td>{{ s.question_cnt }}</td>
+                      <td>{{ s.course_cnt }}</td>
+                    </tr>
+                  {% else %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">No skills found.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="cp-card p-4">
+            <h5 class="mb-2">Add Skill</h5>
+            <p class="small text-muted mb-3">Add a new skill to the catalog for future careers, assessments, and courses.</p>
+            <form method="post" action="{{ url_for('add_skill') }}">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="skill-name-input">Skill Name</label>
+                <input class="form-control" id="skill-name-input" name="name" placeholder="e.g. Power BI" required>
+              </div>
+              <button class="btn btn-cp-primary w-100" type="submit"><i class="bi bi-plus-circle me-1"></i>Save Skill</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assessment Question Management -->
+    <div class="tab-pane fade" id="pane-questions" role="tabpanel">
+      <div class="cp-card overflow-hidden">
+        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-0">Assessment Question Bank</h5>
+            <small class="text-muted">Multiple-choice questions used to estimate student proficiency</small>
+          </div>
+          <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question') }}"><i class="bi bi-plus-lg me-1"></i>Add Question</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table cp-table mb-0">
+            <thead>
+              <tr>
+                <th>Skill</th>
+                <th>Question</th>
+                <th>Options</th>
+                <th>Answer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for q in questions %}
+                <tr>
+                  <td><span class="cp-skill-pill">{{ q.skill }}</span></td>
+                  <td class="fw-semibold small">{{ q.question }}</td>
+                  <td class="small text-muted">
+                    A: {{ q.a }} · B: {{ q.b }} · C: {{ q.c }} · D: {{ q.d }}
+                  </td>
+                  <td><span class="cp-status cp-status-met">{{ q.answer }}</span></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No questions found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Course Management -->
+    <div class="tab-pane fade" id="pane-courses" role="tabpanel">
+      <div class="cp-card overflow-hidden">
+        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-0">Course Management</h5>
+            <small class="text-muted">External learning resources matched via TF-IDF similarity</small>
+          </div>
+          <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_course') }}"><i class="bi bi-plus-lg me-1"></i>Add Course</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table cp-table mb-0">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Skill</th>
+                <th>Platform</th>
+                <th>Level</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for co in courses %}
+                <tr>
+                  <td class="fw-semibold">{{ co.title }}</td>
+                  <td><span class="cp-skill-pill">{{ co.skill }}</span></td>
+                  <td>{{ co.platform }}</td>
+                  <td><span class="badge text-bg-light border text-secondary">{{ co.level }}</span></td>
+                  <td><a class="btn btn-sm btn-cp-outline" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">Open</a></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No courses found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Student Management -->
+    <div class="tab-pane fade" id="pane-students" role="tabpanel">
+      <div class="cp-card overflow-hidden">
+        <div class="p-4 border-bottom">
+          <h5 class="mb-0">Student Management</h5>
+          <small class="text-muted">Registered student accounts, target career selections, and assessment counts</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table cp-table mb-0">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Target Career</th>
+                <th>Assessments Taken</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in users %}
+                <tr>
+                  <td class="fw-semibold">{{ u.name }}</td>
+                  <td class="text-muted">{{ u.email }}</td>
+                  <td>{{ u.career_name or 'Not selected' }}</td>
+                  <td><span class="cp-skill-pill cp-skill-pill-teal">{{ u.assessment_cnt }}</span></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No student accounts registered.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

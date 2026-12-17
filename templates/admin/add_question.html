@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Add Assessment Question — Admin · CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5" style="max-width: 760px;">
+  <div class="mb-4">
+    <span class="cp-eyebrow mb-2">Admin · Question Bank</span>
+    <h1 class="h2 mb-1">Add Assessment Question</h1>
+    <p class="text-muted mb-0">Add a multiple-choice question to evaluate student knowledge for a skill.</p>
+  </div>
+
+  <form method="post" action="{{ url_for('add_question') }}" class="cp-card p-4 p-md-5">
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="q-skill">Skill</label>
+      <select class="form-select" id="q-skill" name="skill">
+        {% for s in skills %}
+          <option value="{{ s.id }}">{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="q-text">Question</label>
+      <textarea class="form-control" id="q-text" name="question" rows="3" placeholder="Enter question prompt" required></textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+      {% for l in 'abcd' %}
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="q-opt-{{ l }}">Option {{ l|upper }}</label>
+          <input class="form-control" id="q-opt-{{ l }}" name="{{ l }}" placeholder="Option {{ l|upper }}" required>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold" for="q-answer">Correct Answer</label>
+      <select class="form-select" id="q-answer" name="answer">
+        {% for l in 'ABCD' %}
+          <option value="{{ l }}">{{ l }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-cp-primary px-4" type="submit"><i class="bi bi-check2-circle me-1"></i>Save Question</button>
+      <a class="btn btn-cp-outline" href="{{ url_for('admin') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

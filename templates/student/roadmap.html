@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Learning Roadmap — CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+    <div>
+      <span class="cp-eyebrow mb-2">Step 4 · Personalised Learning Path</span>
+      <h1 class="h2 mb-1">Learning Roadmap · {{ ca.name }}</h1>
+      <p class="text-muted mb-0">Courses matched to your weak or missing skills using TF-IDF and cosine similarity.</p>
+    </div>
+    <a class="btn btn-cp-outline" href="{{ url_for('results') }}"><i class="bi bi-arrow-left me-1"></i>Back to Skill Gaps</a>
+  </div>
+
+  {% if recs %}
+    {% set completed_cnt = recs|selectattr('status', 'equalto', 'Completed')|list|length %}
+    {% set in_prog_cnt = recs|selectattr('status', 'equalto', 'In Progress')|list|length %}
+    {% set pct = ((completed_cnt / recs|length) * 100)|round|int %}
+    <div class="cp-card p-4 mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+        <div class="fw-bold">Overall Roadmap Completion</div>
+        <div class="small text-muted">
+          <strong>{{ completed_cnt }}</strong> completed · <strong>{{ in_prog_cnt }}</strong> in progress · <strong>{{ recs|length }}</strong> total courses ({{ pct }}%)
+        </div>
+      </div>
+      <div class="cp-progress">
+        <div class="cp-progress-bar" style="width: {{ pct }}%;"></div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {% for r in recs %}
+        <div class="col-md-6">
+          <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+              <span class="cp-skill-pill">{{ r.skill }}</span>
+              <span class="badge rounded-pill text-bg-light border text-secondary">{{ r.level }}</span>
+            </div>
+
+            <h4 class="h5 mb-2">{{ r.title }}</h4>
+            <p class="text-muted small mb-3 flex-grow-1">{{ r.description }}</p>
+
+            <div class="d-flex justify-content-between align-items-center small text-muted mb-3">
+              <span><i class="bi bi-play-circle me-1 text-primary"></i>{{ r.platform }}</span>
+              <span>Similarity: <strong>{{ r.score }}</strong></span>
+            </div>
+
+            <div class="mb-3">
+              <a class="btn btn-cp-outline btn-sm" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">
+                Open Course <i class="bi bi-box-arrow-up-right ms-1"></i>
+              </a>
+            </div>
+
+            <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-2 pt-3 border-top">
+              <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
+                <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
+                <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                <option {% if r.status == 'Completed' %}selected{% endif %}>Completed</option>
+              </select>
+              <button class="btn btn-cp-teal btn-sm px-3" type="submit">Update</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cp-card p-5 text-center">
+      <div class="cp-icon-box cp-icon-box-teal mx-auto mb-3"><i class="bi bi-check2-circle"></i></div>
+      <h4 class="h5 mb-2">No Recommendations Needed Yet</h4>
+      <p class="text-muted mx-auto mb-4" style="max-width: 520px;">
+        Complete assessments for your selected skills. If all required skills for {{ ca.name }} are already met, no gap-based recommendations are needed.
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <a class="btn btn-cp-primary" href="{{ url_for('assess') }}">Go to Assessments</a>
+        <a class="btn btn-cp-outline" href="{{ url_for('results') }}">Check Skill Gaps</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

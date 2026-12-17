@@ -1,0 +1,13 @@
+# Python & virtual environment
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local SQLite database (contains local user accounts; auto-initialized by app.py + import_onet.py)
+career_learning.db
+
+# Environment & OS files
+.env
+.DS_Store
+Thumbs.db

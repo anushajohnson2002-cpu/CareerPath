@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Skill Gap Analysis — CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+    <div>
+      <span class="cp-eyebrow cp-eyebrow-teal mb-2">Step 3 · Gap Diagnostics</span>
+      <h1 class="h2 mb-1">
+        Skill Gap Analysis · {{ ca.name }}
+        {% if ca.onet_code %}<span class="badge text-bg-light border text-secondary fs-6 font-monospace ms-1">{{ ca.onet_code }}</span>{% endif %}
+      </h1>
+      <p class="text-muted mb-0">Comparing your assessed skill levels against required levels for {{ ca.name }}.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-cp-outline" href="{{ url_for('career_detail', cid=ca.id) }}">Career Details</a>
+      <a class="btn btn-cp-primary" href="{{ url_for('roadmap') }}">
+        Get Learning Roadmap <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary Breakdown -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Met</div>
+        <div class="cp-stat-value text-success">{{ counts.met }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Weak</div>
+        <div class="cp-stat-value text-warning">{{ counts.weak }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Missing</div>
+        <div class="cp-stat-value text-danger">{{ counts.missing }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="cp-stat-card">
+        <div class="small fw-semibold text-muted">Not Assessed</div>
+        <div class="cp-stat-value text-secondary">{{ counts.pending }}</div>
+      </div>
+    </div>
+  </div>
+
+  {% if rows %}
+    <div class="cp-card overflow-hidden mb-3">
+      <div class="table-responsive">
+        <table class="table cp-table mb-0">
+          <thead>
+            <tr>
+              <th>Skill</th>
+              <th>Required (1–5)</th>
+              {% if has_onet_ratings %}
+                <th>O*NET IM / LV</th>
+              {% endif %}
+              <th>Assessed Level</th>
+              <th>Gap</th>
+              <th>Status</th>
+              <th>Priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+              <tr>
+                <td class="fw-semibold">{{ r.name }}</td>
+                <td>{{ r.required }}/5</td>
+                {% if has_onet_ratings %}
+                  <td class="small text-muted">
+                    {% if r.importance is not none %}IM {{ '%.2f'|format(r.importance) }}{% else %}—{% endif %}
+                    {% if r.onet_level is not none %} · LV {{ '%.2f'|format(r.onet_level) }}{% endif %}
+                  </td>
+                {% endif %}
+                <td>{{ r.assessed ~ '/5' if r.assessed is not none else 'Not assessed' }}</td>
+                <td>{{ r.gap if r.gap is not none else '—' }}</td>
+                <td>
+                  <span class="cp-status {{ 'cp-status-met' if r.status == 'Met' else ('cp-status-weak' if r.status == 'Weak' else ('cp-status-missing' if r.status == 'Missing' else 'cp-status-pending')) }}">
+                    {{ r.status }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge rounded-pill {{ 'text-bg-danger bg-opacity-10 text-danger' if r.priority == 'High' else ('text-bg-primary bg-opacity-10 text-primary' if r.priority == 'Medium' else 'text-bg-light text-secondary border') }}">
+                    {{ r.priority }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="p-3 rounded-3 bg-white border small text-muted d-grid gap-1">
+      <div><i class="bi bi-info-circle text-primary me-1"></i>Missing means the skill was not selected or assessed in this app; it does not prove the student has no knowledge of it.</div>
+      {% if has_onet_ratings %}
+        <div><i class="bi bi-journal-text text-primary me-1"></i><strong>O*NET Mapping Note:</strong> O*NET publishes Importance (1.00–5.00) and Level (0.00–7.00) rather than a 0–5 proficiency scale. Required levels (1–5) are derived by rounding O*NET Importance.</div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="cp-card p-5 text-center">
+      <h5 class="mb-2">No Published Skill Ratings for This Occupation</h5>
+      <p class="text-muted mx-auto mb-3" style="max-width: 560px;">
+        O*NET does not publish surveyed skill importance ratings for <strong>{{ ca.name }}</strong>. You can choose another occupation from the Career Directory or ask an administrator to map custom skills for this role.
+      </p>
+      <a class="btn btn-cp-primary" href="{{ url_for('careers_directory') }}">Browse Career Directory</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

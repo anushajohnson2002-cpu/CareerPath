@@ -1,0 +1,25 @@
+skill,question,a,b,c,d,answer
+Python,Which keyword defines a function?,func,define,def,function,C
+Python,Which data type stores a sequence?,int,list,bool,float,B
+Python,"What does len([2,4,6]) return?",2,3,4,6,B
+Python,Which structure stores key value pairs?,List,Tuple,Dictionary,Set,C
+Python,Which keyword handles exceptions?,catch,except,error,final,B
+SQL,Which SQL command retrieves data?,GET,SELECT,OPEN,READ,B
+SQL,Which clause filters rows?,ORDER BY,WHERE,GROUP BY,JOIN,B
+SQL,Which function counts rows?,SUM(),COUNT(),TOTAL(),NUMBER(),B
+SQL,Which join returns matching rows?,LEFT,RIGHT,INNER,FULL,C
+SQL,Which clause filters grouped results?,WHERE,HAVING,SORT,LIMIT,B
+Excel,Which symbol begins an Excel formula?,+,=,#,@,B
+Excel,Which function adds values?,COUNT(),ADD(),SUM(),TOTAL(),C
+Excel,Which feature summarises data?,Chart,PivotTable,Format Painter,Filter,B
+Statistics,Which measure is arithmetic average?,Median,Mode,Mean,Range,C
+Statistics,What is the middle value?,Mean,Median,Mode,Variance,B
+HTML,Which tag creates a hyperlink?,<p>,<a>,<h1>,<img>,B
+HTML,Which attribute provides image alternative text?,src,href,alt,title,C
+CSS,Which property changes text colour?,font-style,color,background,display,B
+CSS,Which selector targets an id?,.,#,*,&,B
+JavaScript,Which keyword declares block scoped variable?,var,let,define,dim,B
+JavaScript,Which symbol is strict equality?,=,==,===,!=,C
+Problem Solving,What is the first step in solving a problem?,Code immediately,Understand the problem,Deploy,Ignore errors,B
+Git,Which command copies a repository?,git push,git clone,git merge,git status,B
+Data Visualization,Which chart compares categories?,Pie,Bar,Scatter,Line,B

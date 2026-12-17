@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Add Course — Admin · CareerPath{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5" style="max-width: 760px;">
+  <div class="mb-4">
+    <span class="cp-eyebrow mb-2">Admin · Learning Resources</span>
+    <h1 class="h2 mb-1">Add Course</h1>
+    <p class="text-muted mb-0">Register a verified external learning resource linked to a skill.</p>
+  </div>
+
+  <form method="post" action="{{ url_for('add_course') }}" class="cp-card p-4 p-md-5">
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="c-title">Course Title</label>
+      <input class="form-control" id="c-title" name="title" placeholder="Course title" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="c-desc">Description</label>
+      <textarea class="form-control" id="c-desc" name="description" rows="3" placeholder="Brief summary of topics covered"></textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold" for="c-platform">Platform</label>
+        <input class="form-control" id="c-platform" name="platform" placeholder="e.g. Coursera, NPTEL, YouTube">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold" for="c-skill">Skill</label>
+        <select class="form-select" id="c-skill" name="skill">
+          {% for s in skills %}
+            <option value="{{ s.id }}">{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold" for="c-level">Difficulty Level</label>
+        <select class="form-select" id="c-level" name="level">
+          <option>Beginner</option>
+          <option>Intermediate</option>
+          <option>Advanced</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold" for="c-url">Course URL</label>
+      <input class="form-control" id="c-url" name="url" type="url" placeholder="https://...">
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-cp-primary px-4" type="submit"><i class="bi bi-check2-circle me-1"></i>Save Course</button>
+      <a class="btn btn-cp-outline" href="{{ url_for('admin') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
