@@ -234,7 +234,7 @@ void main() {
   const s = {
     speed: 5,
     scale: 1,
-    color: '#5227FF',
+    color: '#2b1280',
     sheenColor: '#ffffff',
     noiseIntensity: 4.1,
     rotation: 0,

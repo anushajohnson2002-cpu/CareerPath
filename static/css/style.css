@@ -897,3 +897,166 @@ a:hover {
     padding: 2.25rem 1.5rem;
   }
 }
+
+/* Centered Glass Auth Stage (Login & Register) */
+.cp-hero-sky.cp-auth-silk-stage {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 84px 1.25rem 2.5rem;
+  background: #040406;
+  overflow: hidden;
+}
+
+.cp-auth-silk-stage .cp-silk-canvas {
+  mask-image: none;
+  -webkit-mask-image: none;
+  opacity: 0.58;
+}
+
+.cp-auth-glass-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 410px;
+  padding: 2rem 1.9rem;
+  border-radius: 20px;
+  background: rgba(12, 13, 17, 0.64);
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.82);
+}
+
+.cp-auth-title {
+  font-family: var(--font-sans);
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin-bottom: 0.3rem;
+}
+
+.cp-auth-subtitle {
+  font-size: 0.87rem;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: 0;
+}
+
+.cp-auth-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #e5e7eb;
+  margin-bottom: 0.45rem;
+}
+
+.cp-auth-field {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cp-auth-field:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.cp-auth-field:focus-within {
+  border-color: rgba(132, 125, 255, 0.85);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 0 3px rgba(132, 125, 255, 0.18);
+}
+
+.cp-auth-field-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.95rem;
+}
+
+.cp-auth-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px 0 0;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.94rem;
+  outline: none;
+}
+
+.cp-auth-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cp-auth-input:-webkit-autofill,
+.cp-auth-input:-webkit-autofill:hover,
+.cp-auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.cp-auth-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.cp-auth-eye-btn:hover {
+  color: #ffffff;
+}
+
+.cp-auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #090a0b;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cp-auth-submit i {
+  transition: transform 0.18s ease;
+}
+
+.cp-auth-submit:hover {
+  background: rgba(15, 16, 20, 0.85);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.65);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.6);
+}
+
+.cp-auth-submit:hover i {
+  transform: translateX(3px);
+}
+
+.cp-auth-submit:active {
+  transform: translateY(0);
+}
