@@ -78,7 +78,7 @@ class LandingTemplateTests(unittest.TestCase):
         self.assertIn('cp-silver-card', html)
         self.assertIn('cp-showcase-frame', html)
         self.assertIn('cp-tile-iris', html)
-        self.assertIn('O*NET 31.1', html)
+        self.assertIn('CAREER BENCHMARKS', html)
 
         css_resp = self.client.get('/static/css/landing.css')
         try:

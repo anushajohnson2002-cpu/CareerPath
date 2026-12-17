@@ -22,7 +22,7 @@
     <div class="cp-hero-inner">
       <div class="mb-4">
         <span class="cp-promo-pill">
-          {{ total_careers }} OCCUPATIONS &middot; {{ total_alt_titles }} TITLES &middot; O*NET 31.1
+          {{ total_careers }} CAREERS &middot; {{ total_alt_titles }} JOB TITLES &middot; 136 SKILL ASSESSMENTS
         </span>
       </div>
 
@@ -35,7 +35,7 @@
       </p>
 
       <form action="{{ url_for('careers_directory') }}" method="get" class="cp-prompt-bar mb-4" role="search">
-        <input id="hero-career-search" name="q" type="search" placeholder="Search careers, alternate titles, O*NET codes, or skills..." aria-label="Search careers">
+        <input id="hero-career-search" name="q" type="search" placeholder="Search by job title, career path, or skill (e.g. Data Analyst, Python)..." aria-label="Search careers">
         <button class="cp-prompt-submit" type="submit" aria-label="Explore careers">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -64,8 +64,8 @@
             <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
           </svg>
           <div class="text-start">
-            <div class="cp-laurel-title">O*NET 31.1</div>
-            <div class="cp-mono-label" style="font-size: 10px;">OCCUPATION TAXONOMY</div>
+            <div class="cp-laurel-title">{{ total_careers }} Roles</div>
+            <div class="cp-mono-label" style="font-size: 10px;">CAREER BENCHMARKS</div>
           </div>
           <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
             <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
@@ -77,8 +77,8 @@
             <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
           </svg>
           <div class="text-start">
-            <div class="cp-laurel-title">TF-IDF</div>
-            <div class="cp-mono-label" style="font-size: 10px;">COURSE RANKING</div>
+            <div class="cp-laurel-title">136 Skills</div>
+            <div class="cp-mono-label" style="font-size: 10px;">GUIDED ASSESSMENTS</div>
           </div>
           <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
             <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
@@ -112,7 +112,7 @@
               <path d="M4 28L30 24L56 26L82 15L108 17L134 6" class="cp-signal-stroke" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               <circle cx="134" cy="6" r="3.5" class="cp-signal-dot"/>
             </svg>
-            <span class="cp-tag-dark">O*NET 31.1</span>
+            <span class="cp-tag-dark">SKILL READINESS</span>
           </div>
         </div>
 
@@ -146,9 +146,9 @@
           <div class="col-lg-5">
             <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
               <div class="cp-mono-label mb-2">NEXT RECOMMENDED MODULE</div>
-              <div class="cp-card-serif mb-2" style="font-size: 22px;">TF-IDF Ranked Roadmap</div>
+              <div class="cp-card-serif mb-2" style="font-size: 22px;">Personalised Learning Path</div>
               <p class="small mb-3" style="color: var(--color-ash);">
-                High-priority gaps automatically surface matched external courses ordered by gap size and cosine similarity.
+                Your weak and missing skills automatically surface the most relevant courses to close your gap faster.
               </p>
               <span class="cp-mono-label" style="color: var(--color-pure);">0–5 PROFICIENCY SCALE</span>
             </div>
@@ -164,8 +164,8 @@
             <span class="cp-mono-label">STEP 01</span>
             <i class="bi bi-briefcase text-white"></i>
           </div>
-          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Choose Career</h3>
-          <p class="small mb-0">Browse {{ total_careers }} occupations by domain, keyword, or alternate job title and set your target.</p>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Choose Your Career</h3>
+          <p class="small mb-0">Explore {{ total_careers }} career paths by domain, job title, or skill and pick your target role.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">
@@ -174,8 +174,8 @@
             <span class="cp-mono-label">STEP 02</span>
             <i class="bi bi-ui-checks-grid text-white"></i>
           </div>
-          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Assess Skills</h3>
-          <p class="small mb-0">Complete MCQ assessments for your current skills to estimate a 0–5 proficiency level.</p>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Assess Your Skills</h3>
+          <p class="small mb-0">Take quick skill-based quizzes across Beginner, Intermediate, and Advanced levels to measure where you stand.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">
@@ -184,8 +184,8 @@
             <span class="cp-mono-label">STEP 03</span>
             <i class="bi bi-bar-chart-steps text-white"></i>
           </div>
-          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Find Gaps</h3>
-          <p class="small mb-0">Compare your profile against O*NET benchmarks to classify Met, Weak, and Missing skills.</p>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Spot Skill Gaps</h3>
+          <p class="small mb-0">See clearly which skills you already meet, which need practice, and which ones are missing.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">
@@ -194,8 +194,8 @@
             <span class="cp-mono-label">STEP 04</span>
             <i class="bi bi-signpost-split text-white"></i>
           </div>
-          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Follow Path</h3>
-          <p class="small mb-0">Work through TF-IDF ranked external courses and track completion in your roadmap.</p>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Follow Your Roadmap</h3>
+          <p class="small mb-0">Get matched courses ordered by priority and track your learning progress step by step.</p>
         </div>
       </div>
     </div>
@@ -207,9 +207,9 @@
   <div class="cp-landing-container">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
       <div>
-        <div class="cp-mono-label mb-2">COMPREHENSIVE OCCUPATION DIRECTORY</div>
+        <div class="cp-mono-label mb-2">CAREER EXPLORATION</div>
         <h2 class="cp-section-title mb-2"><em>Fifteen</em> Career Domains</h2>
-        <p class="cp-subhead mb-0">{{ total_careers }} active careers across 15 domains directly from your local SQLite directory.</p>
+        <p class="cp-subhead mb-0">Explore {{ total_careers }} career paths organized across 15 industry domains.</p>
       </div>
       <a class="cp-btn-ghost flex-shrink-0" href="{{ url_for('careers_directory') }}">
         Browse All {{ total_careers }} Careers <span aria-hidden="true">&rarr;</span>
@@ -262,7 +262,7 @@
       <div>
         <div class="cp-mono-label mb-2">DIRECTORY PREVIEW</div>
         <h2 class="cp-section-title mb-2">Featured <em>Occupations</em></h2>
-        <p class="cp-subhead mb-0">Showing 12 of {{ total_careers }} careers alphabetically — open the full directory for search and pagination.</p>
+        <p class="cp-subhead mb-0">A quick look at 12 career paths — open the full directory to search and filter by skill or education.</p>
       </div>
       <a class="cp-btn-ghost flex-shrink-0" href="{{ url_for('careers_directory') }}">
         Open Full Directory <span aria-hidden="true">&rarr;</span>
@@ -314,7 +314,7 @@
       <div>
         <div class="cp-mono-label mb-2">CURATED EXTERNAL COURSES</div>
         <h2 class="cp-section-title mb-2"><em>Learning</em> Resources</h2>
-        <p class="cp-subhead mb-0">Filter courses by target skill and difficulty level directly from the database.</p>
+        <p class="cp-subhead mb-0">Filter curated courses by target skill and difficulty level to start closing your gaps today.</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="cp-landing-filter-pill active" data-resource-filter="all">All Skills</button>
@@ -359,9 +359,9 @@
         <div class="cp-silver-card h-100 d-flex flex-column justify-content-between">
           <div>
             <div class="cp-mono-label mb-3">WHY CAREERPATH</div>
-            <h3 class="mb-3">Transparent <em>O*NET</em> &amp; TF-IDF Methodology</h3>
+            <h3 class="mb-3">Built Around <em>Real</em> Career Benchmarks</h3>
             <p class="mb-4">
-              O*NET publishes Importance (1–5) and Level (0–7) ratings rather than a native 0–5 proficiency scale. CareerPath pairs rounded 1–5 Importance mappings openly alongside raw O*NET metrics and ranks courses using TF-IDF cosine similarity.
+              Instead of guessing what to study next, CareerPath compares your verified skill levels against real industry role requirements and recommends the courses that move you forward fastest.
             </p>
           </div>
           <div>
@@ -377,29 +377,29 @@
           <div class="col-sm-6">
             <div class="cp-dark-card h-100">
               <div class="cp-mono-label mb-3">01 &middot; ASSESSMENT</div>
-              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Skill Estimation</h4>
-              <p class="small mb-0">Application-provided MCQ tests aligned with the skills required for your selected occupation.</p>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Skill Quizzes</h4>
+              <p class="small mb-0">Targeted assessments across 136 skills to measure real proficiency from level 0 to 5.</p>
             </div>
           </div>
           <div class="col-sm-6">
             <div class="cp-dark-card h-100">
               <div class="cp-mono-label mb-3">02 &middot; DIAGNOSTIC</div>
-              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Gap Analysis</h4>
-              <p class="small mb-0">Clear classification of Met, Weak, Missing, and Not Assessed skills with priority weighting.</p>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Gap Breakdown</h4>
+              <p class="small mb-0">Instant clarity on Met, Weak, and Missing skills prioritized by role importance.</p>
             </div>
           </div>
           <div class="col-sm-6">
             <div class="cp-dark-card h-100">
               <div class="cp-mono-label mb-3">03 &middot; MATCHING</div>
-              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Course Ranking</h4>
-              <p class="small mb-0">Content-based TF-IDF vector scoring surfaces relevant external courses for each gap.</p>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Smart Course Matching</h4>
+              <p class="small mb-0">Curated courses matched directly to the skills you need to build next.</p>
             </div>
           </div>
           <div class="col-sm-6">
             <div class="cp-dark-card h-100">
               <div class="cp-mono-label mb-3">04 &middot; TRACKING</div>
               <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Progress Roadmap</h4>
-              <p class="small mb-0">Sequence High-priority skills first and mark every course Not Started, In Progress, or Completed.</p>
+              <p class="small mb-0">Follow your roadmap at your own pace and mark courses In Progress or Completed.</p>
             </div>
           </div>
         </div>
@@ -416,7 +416,7 @@
       <div class="col-lg-5">
         <div class="mb-3">{{ brand_logo('light', 'md') }}</div>
         <p class="small mb-0" style="max-width: 390px;">
-          CareerPath is a Career-Based Learning Path and Skill Gap Recommendation System built to evaluate skills against O*NET benchmarks and recommend targeted courses.
+          CareerPath helps learners measure their current skills, uncover career skill gaps, and follow a clear learning roadmap.
         </p>
       </div>
       <div class="col-6 col-lg-3">
@@ -440,7 +440,7 @@
     </div>
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 small gap-2" style="color: var(--color-fog);">
       <span>&copy; 2026 CareerPath. Career-Based Learning Path and Skill Gap Recommendation System.</span>
-      <span class="cp-mono-label" style="color: var(--color-fog);">PYTHON &middot; FLASK &middot; SQLITE &middot; TF-IDF</span>
+      <span class="cp-mono-label" style="color: var(--color-fog);">SKILL ASSESSMENTS &middot; GAP ANALYSIS &middot; ROADMAPS</span>
     </div>
   </div>
 </footer>
