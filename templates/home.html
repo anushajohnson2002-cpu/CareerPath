@@ -18,6 +18,7 @@
 {% block content %}
 <!-- Hero Section -->
 <section class="cp-hero-sky" id="top">
+  <canvas class="cp-silk-canvas" id="cpSilkCanvas" aria-hidden="true"></canvas>
   <div class="cp-landing-container">
     <div class="cp-hero-inner">
       <div class="mb-4">
@@ -31,57 +32,79 @@
       </h1>
 
       <p class="cp-subhead mx-auto mb-4">
-        Discover careers that match your strengths, assess your current skills, identify what you're missing, and get a personalized roadmap to reach your dream role.
+        Map your strengths against real occupation benchmarks, pinpoint skill gaps, and follow a structured learning
+        path built around your career target.
       </p>
 
       <form action="{{ url_for('careers_directory') }}" method="get" class="cp-prompt-bar mb-4" role="search">
-        <input id="hero-career-search" name="q" type="search" placeholder="Search by job title, career path, or skill (e.g. Data Analyst, Python)..." aria-label="Search careers">
+        <input id="hero-career-search" name="q" type="search" placeholder="What career do you want to explore?"
+          aria-label="Search careers">
         <button class="cp-prompt-submit" type="submit" aria-label="Explore careers">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+              stroke-linejoin="round" />
           </svg>
         </button>
       </form>
 
       <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-5">
         {% if session.get('uid') %}
-          <a class="cp-btn-cta" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
-            Go to Dashboard <span aria-hidden="true">&rarr;</span>
-          </a>
+        <a class="cp-btn-cta" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
+          Go to Dashboard <span aria-hidden="true">&rarr;</span>
+        </a>
         {% else %}
-          <a class="cp-btn-cta" href="{{ url_for('register') }}">
-            Get Started <span aria-hidden="true">&rarr;</span>
-          </a>
+        <a class="cp-btn-cta" href="{{ url_for('register') }}">
+          Discover My Career <span aria-hidden="true">&rarr;</span>
+        </a>
         {% endif %}
         <a class="cp-btn-ghost" href="{{ url_for('careers_directory') }}">
-          Browse All {{ total_careers }} Careers
+          Explore All Careers
         </a>
       </div>
 
       <div class="cp-laurel-row">
         <div class="cp-laurel-item">
-          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
-            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          <svg width="16" height="36" viewBox="2 6 10 24" fill="none" aria-hidden="true">
+            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11"
+              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
           </svg>
-          <div class="text-start">
-            <div class="cp-laurel-title">{{ total_careers }} Roles</div>
-            <div class="cp-mono-label" style="font-size: 10px;">CAREER BENCHMARKS</div>
+          <div class="text-center">
+            <div class="cp-laurel-title">{{ "{:,}".format(total_careers) }}+</div>
+            <div class="cp-mono-label" style="font-size: 11px;">CAREER PATHS</div>
           </div>
-          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
-            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          <svg width="16" height="36" viewBox="14 6 10 24" fill="none" aria-hidden="true">
+            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11"
+              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
           </svg>
         </div>
 
         <div class="cp-laurel-item">
-          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
-            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          <svg width="16" height="36" viewBox="2 6 10 24" fill="none" aria-hidden="true">
+            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11"
+              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
           </svg>
-          <div class="text-start">
-            <div class="cp-laurel-title">136 Skills</div>
-            <div class="cp-mono-label" style="font-size: 10px;">GUIDED ASSESSMENTS</div>
+          <div class="text-center">
+            <div class="cp-laurel-title">54K+</div>
+            <div class="cp-mono-label" style="font-size: 11px;">JOB TITLES</div>
           </div>
-          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
-            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          <svg width="16" height="36" viewBox="14 6 10 24" fill="none" aria-hidden="true">
+            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11"
+              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="cp-laurel-item">
+          <svg width="16" height="36" viewBox="2 6 10 24" fill="none" aria-hidden="true">
+            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11"
+              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+          <div class="text-center">
+            <div class="cp-laurel-title">136</div>
+            <div class="cp-mono-label" style="font-size: 11px;">SKILL ASSESSMENTS</div>
+          </div>
+          <svg width="16" height="36" viewBox="14 6 10 24" fill="none" aria-hidden="true">
+            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11"
+              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
           </svg>
         </div>
       </div>
@@ -102,15 +125,17 @@
 
     <div class="cp-showcase-frame mb-4">
       <div class="cp-device-chrome">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-4 mb-4" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-4 mb-4"
+          style="border-bottom: 1px solid rgba(255,255,255,0.08);">
           <div>
             <div class="cp-mono-label mb-1">CAREERPATH WORKSPACE PREVIEW</div>
             <div class="cp-card-serif" style="font-size: 24px;">Skill Gap Profile &amp; Readiness Signal</div>
           </div>
           <div class="d-flex align-items-center gap-3">
             <svg width="140" height="34" viewBox="0 0 140 34" fill="none" aria-label="Readiness progression sparkline">
-              <path d="M4 28L30 24L56 26L82 15L108 17L134 6" class="cp-signal-stroke" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="134" cy="6" r="3.5" class="cp-signal-dot"/>
+              <path d="M4 28L30 24L56 26L82 15L108 17L134 6" class="cp-signal-stroke" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="134" cy="6" r="3.5" class="cp-signal-dot" />
             </svg>
             <span class="cp-tag-dark">SKILL READINESS</span>
           </div>
@@ -124,27 +149,34 @@
                   <span class="cp-sans-title">Programming</span>
                   <span class="cp-mono-label" style="color: var(--color-pure);">MET &middot; L4 / L4</span>
                 </div>
-                <div class="cp-meter-track"><div class="cp-meter-fill-pure" style="width: 92%;"></div></div>
+                <div class="cp-meter-track">
+                  <div class="cp-meter-fill-pure" style="width: 92%;"></div>
+                </div>
               </div>
               <div>
                 <div class="d-flex justify-content-between mb-2">
                   <span class="cp-sans-title">Systems Analysis</span>
                   <span class="cp-mono-label">WEAK &middot; L2 / L4</span>
                 </div>
-                <div class="cp-meter-track"><div class="cp-meter-fill-signal" style="width: 54%;"></div></div>
+                <div class="cp-meter-track">
+                  <div class="cp-meter-fill-signal" style="width: 54%;"></div>
+                </div>
               </div>
               <div>
                 <div class="d-flex justify-content-between mb-2">
                   <span class="cp-sans-title">Statistics</span>
                   <span class="cp-mono-label">MISSING &middot; L0 / L3</span>
                 </div>
-                <div class="cp-meter-track"><div class="cp-meter-fill-ash" style="width: 18%;"></div></div>
+                <div class="cp-meter-track">
+                  <div class="cp-meter-fill-ash" style="width: 18%;"></div>
+                </div>
               </div>
             </div>
           </div>
 
           <div class="col-lg-5">
-            <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+            <div class="p-4 rounded-4"
+              style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
               <div class="cp-mono-label mb-2">NEXT RECOMMENDED MODULE</div>
               <div class="cp-card-serif mb-2" style="font-size: 22px;">Personalised Learning Path</div>
               <p class="small mb-3" style="color: var(--color-ash);">
@@ -157,6 +189,28 @@
       </div>
     </div>
 
+    <div class="cp-keycaps-stage mb-4" id="cpKeycapsStage">
+      <div class="d-flex flex-wrap justify-content-between align-items-center w-100 gap-2">
+        <span class="cp-mono-label">IN-DEMAND SKILLS &middot; INTERACTIVE KEYCAPS</span>
+        <a class="cp-card-link small" id="cpKeycapsExploreLink" href="{{ url_for('careers_directory', q='PYTHON') }}">
+          Explore <span id="cpKeycapsWordLabel">PYTHON</span> Careers <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+      <div class="cp-keycaps-row" id="cpKeycapsRow" aria-live="polite">
+        <button type="button" class="cp-keycap">P</button>
+        <button type="button" class="cp-keycap">Y</button>
+        <button type="button" class="cp-keycap">T</button>
+        <button type="button" class="cp-keycap">H</button>
+        <button type="button" class="cp-keycap">O</button>
+        <button type="button" class="cp-keycap">N</button>
+      </div>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        {% for kw in ['PYTHON', 'SQL', 'CLOUD', 'DATA', 'DESIGN'] %}
+          <button type="button" class="cp-landing-filter-pill {{ 'active' if loop.first else '' }}" data-keycap-word="{{ kw }}">{{ kw }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
     <div class="row g-3">
       <div class="col-md-6 col-lg-3">
         <div class="cp-dark-card-obsidian h-100">
@@ -165,7 +219,8 @@
             <i class="bi bi-briefcase text-white"></i>
           </div>
           <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Choose Your Career</h3>
-          <p class="small mb-0">Explore {{ total_careers }} career paths by domain, job title, or skill and pick your target role.</p>
+          <p class="small mb-0">Explore {{ total_careers }} career paths by domain, job title, or skill and pick your
+            target role.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">
@@ -175,7 +230,8 @@
             <i class="bi bi-ui-checks-grid text-white"></i>
           </div>
           <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Assess Your Skills</h3>
-          <p class="small mb-0">Take quick skill-based quizzes across Beginner, Intermediate, and Advanced levels to measure where you stand.</p>
+          <p class="small mb-0">Take quick skill-based quizzes across Beginner, Intermediate, and Advanced levels to
+            measure where you stand.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">
@@ -185,7 +241,8 @@
             <i class="bi bi-bar-chart-steps text-white"></i>
           </div>
           <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Spot Skill Gaps</h3>
-          <p class="small mb-0">See clearly which skills you already meet, which need practice, and which ones are missing.</p>
+          <p class="small mb-0">See clearly which skills you already meet, which need practice, and which ones are
+            missing.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">
@@ -195,7 +252,8 @@
             <i class="bi bi-signpost-split text-white"></i>
           </div>
           <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Follow Your Roadmap</h3>
-          <p class="small mb-0">Get matched courses ordered by priority and track your learning progress step by step.</p>
+          <p class="small mb-0">Get matched courses ordered by priority and track your learning progress step by step.
+          </p>
         </div>
       </div>
     </div>
@@ -217,39 +275,40 @@
     </div>
 
     {% set cat_icons = {
-      'Technology and IT': 'bi-cpu',
-      'Healthcare and Medicine': 'bi-heart-pulse',
-      'Engineering and Architecture': 'bi-compass',
-      'Business and Finance': 'bi-briefcase',
-      'Education and Research': 'bi-mortarboard',
-      'Law and Public Services': 'bi-shield-check',
-      'Arts, Media and Design': 'bi-palette',
-      'Science': 'bi-eyedropper',
-      'Agriculture and Environment': 'bi-tree',
-      'Manufacturing': 'bi-gear-wide-connected',
-      'Construction': 'bi-hammer',
-      'Sales and Marketing': 'bi-megaphone',
-      'Hospitality and Tourism': 'bi-cup-hot',
-      'Transportation and Logistics': 'bi-truck',
-      'Other professional and technical occupations': 'bi-grid'
+    'Technology and IT': 'bi-cpu',
+    'Healthcare and Medicine': 'bi-heart-pulse',
+    'Engineering and Architecture': 'bi-compass',
+    'Business and Finance': 'bi-briefcase',
+    'Education and Research': 'bi-mortarboard',
+    'Law and Public Services': 'bi-shield-check',
+    'Arts, Media and Design': 'bi-palette',
+    'Science': 'bi-eyedropper',
+    'Agriculture and Environment': 'bi-tree',
+    'Manufacturing': 'bi-gear-wide-connected',
+    'Construction': 'bi-hammer',
+    'Sales and Marketing': 'bi-megaphone',
+    'Hospitality and Tourism': 'bi-cup-hot',
+    'Transportation and Logistics': 'bi-truck',
+    'Other professional and technical occupations': 'bi-grid'
     } %}
-    {% set tile_classes = ['cp-tile-iris', 'cp-tile-deep-iris', 'cp-tile-periwinkle', 'cp-tile-orchid', 'cp-tile-pale-iris'] %}
+    {% set tile_classes = ['cp-tile-iris', 'cp-tile-deep-iris', 'cp-tile-periwinkle', 'cp-tile-orchid',
+    'cp-tile-pale-iris'] %}
 
     <div class="row g-3">
       {% for cat, cnt in cat_counts %}
-        {% set tile_cls = tile_classes[loop.index0 % 5] %}
-        <div class="col-md-6 col-lg-4">
-          <a class="cp-tile {{ tile_cls }} h-100" href="{{ url_for('careers_directory', category=cat) }}">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-              <i class="bi {{ cat_icons.get(cat, 'bi-briefcase') }} fs-4"></i>
-              <span class="cp-tile-meta">{{ cnt }} OCCUPATION{{ 'S' if cnt != 1 else '' }}</span>
-            </div>
-            <div>
-              <div class="cp-tile-title mb-2">{{ cat }}</div>
-              <span class="cp-tile-meta">EXPLORE DOMAIN &rarr;</span>
-            </div>
-          </a>
-        </div>
+      {% set tile_cls = tile_classes[loop.index0 % 5] %}
+      <div class="col-md-6 col-lg-4">
+        <a class="cp-tile {{ tile_cls }} h-100" href="{{ url_for('careers_directory', category=cat) }}">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <i class="bi {{ cat_icons.get(cat, 'bi-briefcase') }} fs-4"></i>
+            <span class="cp-tile-meta">{{ cnt }} OCCUPATION{{ 'S' if cnt != 1 else '' }}</span>
+          </div>
+          <div>
+            <div class="cp-tile-title mb-2">{{ cat }}</div>
+            <span class="cp-tile-meta">EXPLORE DOMAIN &rarr;</span>
+          </div>
+        </a>
+      </div>
       {% endfor %}
     </div>
   </div>
@@ -262,7 +321,8 @@
       <div>
         <div class="cp-mono-label mb-2">DIRECTORY PREVIEW</div>
         <h2 class="cp-section-title mb-2">Featured <em>Occupations</em></h2>
-        <p class="cp-subhead mb-0">A quick look at 12 career paths — open the full directory to search and filter by skill or education.</p>
+        <p class="cp-subhead mb-0">A quick look at 12 career paths — open the full directory to search and filter by
+          skill or education.</p>
       </div>
       <a class="cp-btn-ghost flex-shrink-0" href="{{ url_for('careers_directory') }}">
         Open Full Directory <span aria-hidden="true">&rarr;</span>
@@ -271,37 +331,39 @@
 
     <div class="row g-3">
       {% for ca in sample_careers.rows %}
-        {% set reqs = sample_careers.skills_map.get(ca.id, []) %}
-        <div class="col-md-6 col-lg-4">
-          <div class="cp-dark-card h-100 d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-              <span class="cp-mono-label">{{ ca.category }}</span>
-              {% if ca.onet_code %}
-                <span class="cp-tag-dark">{{ ca.onet_code }}</span>
-              {% endif %}
-            </div>
-            <h3 class="cp-card-serif mb-2" style="font-size: 25px;">
-              <a class="text-decoration-none text-reset" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
-            </h3>
-            <p class="small mb-3">{{ ca.description[:135] }}{% if ca.description|length > 135 %}...{% endif %}</p>
-            {% if reqs %}
-              <div class="mb-3 d-flex flex-wrap gap-1">
-                {% for r in reqs[:3] %}
-                  <span class="cp-tag-dark">{{ r.name }} &middot; L{{ r.required }}</span>
-                {% endfor %}
-                {% if ca.skill_cnt > 3 %}
-                  <span class="cp-tag-dark">+{{ ca.skill_cnt - 3 }} MORE</span>
-                {% endif %}
-              </div>
+      {% set reqs = sample_careers.skills_map.get(ca.id, []) %}
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-dark-card h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+            <span class="cp-mono-label">{{ ca.category }}</span>
+            {% if ca.onet_code %}
+            <span class="cp-tag-dark">{{ ca.onet_code }}</span>
             {% endif %}
-            <div class="mt-auto pt-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid rgba(255,255,255,0.08);">
-              <span class="cp-mono-label">{{ ca.skill_cnt }} REQUIRED SKILL{{ 'S' if ca.skill_cnt != 1 else '' }}</span>
-              <a class="cp-card-link" href="{{ url_for('career_detail', cid=ca.id) }}">
-                View Career <span aria-hidden="true">&rarr;</span>
-              </a>
-            </div>
+          </div>
+          <h3 class="cp-card-serif mb-2" style="font-size: 25px;">
+            <a class="text-decoration-none text-reset" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name
+              }}</a>
+          </h3>
+          <p class="small mb-3">{{ ca.description[:135] }}{% if ca.description|length > 135 %}...{% endif %}</p>
+          {% if reqs %}
+          <div class="mb-3 d-flex flex-wrap gap-1">
+            {% for r in reqs[:3] %}
+            <span class="cp-tag-dark">{{ r.name }} &middot; L{{ r.required }}</span>
+            {% endfor %}
+            {% if ca.skill_cnt > 3 %}
+            <span class="cp-tag-dark">+{{ ca.skill_cnt - 3 }} MORE</span>
+            {% endif %}
+          </div>
+          {% endif %}
+          <div class="mt-auto pt-3 d-flex justify-content-between align-items-center"
+            style="border-top: 1px solid rgba(255,255,255,0.08);">
+            <span class="cp-mono-label">{{ ca.skill_cnt }} REQUIRED SKILL{{ 'S' if ca.skill_cnt != 1 else '' }}</span>
+            <a class="cp-card-link" href="{{ url_for('career_detail', cid=ca.id) }}">
+              View Career <span aria-hidden="true">&rarr;</span>
+            </a>
           </div>
         </div>
+      </div>
       {% endfor %}
     </div>
   </div>
@@ -314,38 +376,40 @@
       <div>
         <div class="cp-mono-label mb-2">CURATED EXTERNAL COURSES</div>
         <h2 class="cp-section-title mb-2"><em>Learning</em> Resources</h2>
-        <p class="cp-subhead mb-0">Filter curated courses by target skill and difficulty level to start closing your gaps today.</p>
+        <p class="cp-subhead mb-0">Filter curated courses by target skill and difficulty level to start closing your
+          gaps today.</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="cp-landing-filter-pill active" data-resource-filter="all">All Skills</button>
         {% for sname in resource_skills %}
-          <button type="button" class="cp-landing-filter-pill" data-resource-filter="{{ sname }}">{{ sname }}</button>
+        <button type="button" class="cp-landing-filter-pill" data-resource-filter="{{ sname }}">{{ sname }}</button>
         {% endfor %}
       </div>
     </div>
 
     <div class="row g-3">
       {% for co in courses %}
-        <div class="col-md-6 col-lg-4" data-resource-card data-resource-skill="{{ co.skill }}">
-          <div class="cp-dark-card h-100 d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-              <span class="cp-tag-dark">{{ co.skill }}</span>
-              <span class="cp-mono-label">{{ co.level }}</span>
-            </div>
-            <h3 class="cp-card-serif mb-2" style="font-size: 24px;">{{ co.title }}</h3>
-            <p class="small mb-3 flex-grow-1">{{ co.description }}</p>
-            <div class="d-flex justify-content-between align-items-center pt-3" style="border-top: 1px solid rgba(255,255,255,0.08);">
-              <span class="cp-mono-label">{{ co.platform }}</span>
-              <a class="cp-card-link" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">
-                View Course <span aria-hidden="true">&rarr;</span>
-              </a>
-            </div>
+      <div class="col-md-6 col-lg-4" data-resource-card data-resource-skill="{{ co.skill }}">
+        <div class="cp-dark-card h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+            <span class="cp-tag-dark">{{ co.skill }}</span>
+            <span class="cp-mono-label">{{ co.level }}</span>
+          </div>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">{{ co.title }}</h3>
+          <p class="small mb-3 flex-grow-1">{{ co.description }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-3"
+            style="border-top: 1px solid rgba(255,255,255,0.08);">
+            <span class="cp-mono-label">{{ co.platform }}</span>
+            <a class="cp-card-link" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">
+              View Course <span aria-hidden="true">&rarr;</span>
+            </a>
           </div>
         </div>
+      </div>
       {% else %}
-        <div class="col-12">
-          <div class="cp-dark-card text-center">No courses available in the database yet.</div>
-        </div>
+      <div class="col-12">
+        <div class="cp-dark-card text-center">No courses available in the database yet.</div>
+      </div>
       {% endfor %}
     </div>
   </div>
@@ -361,11 +425,13 @@
             <div class="cp-mono-label mb-3">WHY CAREERPATH</div>
             <h3 class="mb-3">Built Around <em>Real</em> Career Benchmarks</h3>
             <p class="mb-4">
-              Instead of guessing what to study next, CareerPath compares your verified skill levels against real industry role requirements and recommends the courses that move you forward fastest.
+              Instead of guessing what to study next, CareerPath compares your verified skill levels against real
+              industry role requirements and recommends the courses that move you forward fastest.
             </p>
           </div>
           <div>
-            <a class="cp-btn-dark-inverted" href="{{ url_for('register') if not session.get('uid') else url_for('roadmap') }}">
+            <a class="cp-btn-dark-inverted"
+              href="{{ url_for('register') if not session.get('uid') else url_for('roadmap') }}">
               {{ 'View Roadmap' if session.get('uid') else 'Start Now' }} <span aria-hidden="true">&rarr;</span>
             </a>
           </div>
@@ -378,7 +444,8 @@
             <div class="cp-dark-card h-100">
               <div class="cp-mono-label mb-3">01 &middot; ASSESSMENT</div>
               <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Skill Quizzes</h4>
-              <p class="small mb-0">Targeted assessments across 136 skills to measure real proficiency from level 0 to 5.</p>
+              <p class="small mb-0">Targeted assessments across 136 skills to measure real proficiency from level 0 to
+                5.</p>
             </div>
           </div>
           <div class="col-sm-6">
@@ -407,6 +474,69 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="{{ url_for('static', filename='js/silk-bg.js') }}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const row = document.getElementById('cpKeycapsRow');
+    const wordLabel = document.getElementById('cpKeycapsWordLabel');
+    const exploreLink = document.getElementById('cpKeycapsExploreLink');
+    const wordBtns = document.querySelectorAll('[data-keycap-word]');
+    if (!row || !wordBtns.length) return;
+
+    const words = Array.from(wordBtns).map((b) => b.getAttribute('data-keycap-word'));
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const baseCareersUrl = "{{ url_for('careers_directory') }}";
+    let idx = 0;
+    let timer = null;
+
+    const pressSequence = (word) => {
+      wordBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-keycap-word') === word));
+      if (wordLabel) wordLabel.textContent = word;
+      if (exploreLink) exploreLink.href = `${baseCareersUrl}?q=${encodeURIComponent(word)}`;
+
+      row.innerHTML = '';
+      const keys = word.split('').map((ch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cp-keycap';
+        btn.textContent = ch;
+        btn.addEventListener('click', () => {
+          btn.classList.add('is-pressed');
+          setTimeout(() => btn.classList.remove('is-pressed'), 200);
+        });
+        row.appendChild(btn);
+        return btn;
+      });
+
+      if (!reduced) {
+        keys.forEach((btn, i) => {
+          setTimeout(() => {
+            btn.classList.add('is-pressed');
+            setTimeout(() => btn.classList.remove('is-pressed'), 220);
+          }, i * 110);
+        });
+      }
+    };
+
+    wordBtns.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        idx = i;
+        pressSequence(words[idx]);
+      });
+    });
+
+    pressSequence(words[0]);
+    if (!reduced) {
+      timer = setInterval(() => {
+        idx = (idx + 1) % words.length;
+        pressSequence(words[idx]);
+      }, 3200);
+    }
+  });
+</script>
 {% endblock %}
 
 {% block footer %}
@@ -438,7 +568,8 @@
         </ul>
       </div>
     </div>
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 small gap-2" style="color: var(--color-fog);">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 small gap-2"
+      style="color: var(--color-fog);">
       <span>&copy; 2026 CareerPath. Career-Based Learning Path and Skill Gap Recommendation System.</span>
       <span class="cp-mono-label" style="color: var(--color-fog);">SKILL ASSESSMENTS &middot; GAP ANALYSIS &middot; ROADMAPS</span>
     </div>

@@ -68,13 +68,24 @@ body.cp-landing .cp-sans-title {
   padding-inline: 24px;
 }
 
-/* Landing navbar delegates to shared .cp-pill-navbar */
+/* Landing navbar floats over the Silk hero at y = 0 */
 .cp-landing-nav.cp-pill-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   background: transparent;
   border-bottom: 0;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   padding: 18px 0 8px;
+}
+
+.cp-landing-nav .cp-pill-shell {
+  background: rgba(224, 227, 232, 0.56);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
 }
 
 .cp-landing-nav .navbar-toggler {
@@ -312,28 +323,43 @@ body.cp-landing .cp-sans-title {
   max-width: 600px;
 }
 
-/* Atmospheric Sky Hero */
+/* Atmospheric Sky Hero + Interactive Silk WebGL Background */
 .cp-hero-sky {
   position: relative;
-  background: var(--color-obsidian);
+  background: var(--color-abyss);
   overflow: hidden;
-  padding: 88px 0 80px;
+  padding: 156px 0 116px;
+}
+
+.cp-silk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, rgba(0, 0, 0, 0.45) 78%, transparent 96%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, rgba(0, 0, 0, 0.45) 78%, transparent 96%);
 }
 
 .cp-hero-sky::before {
   content: '';
   position: absolute;
-  inset: 0 0 12% 0;
-  background: linear-gradient(
-    rgb(15, 16, 17),
-    rgb(19, 29, 39) 18%,
-    rgb(26, 71, 136) 37%,
-    rgb(64, 138, 193) 69%,
-    rgb(64, 138, 193) 102%
-  );
-  opacity: 0.28;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+  inset: 0 0 25% 0;
+  background: radial-gradient(ellipse 80% 70% at 50% 25%, rgba(82, 39, 255, 0.28), transparent 75%);
+  pointer-events: none;
+}
+
+.cp-hero-sky::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 180px;
+  z-index: 1;
+  background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.65) 55%, var(--color-abyss) 100%);
   pointer-events: none;
 }
 
@@ -422,23 +448,99 @@ body.cp-landing .cp-sans-title {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 40px;
-  padding-top: 12px;
+  gap: 48px;
+  padding-top: 14px;
 }
 
 .cp-laurel-item {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  text-align: center;
   color: var(--color-cloud);
+}
+
+.cp-laurel-item svg {
+  width: 16px;
+  height: 36px;
+  flex-shrink: 0;
 }
 
 .cp-laurel-title {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 26px;
   font-weight: 400;
   line-height: 1.1;
+  text-align: center;
   color: var(--color-pure);
+}
+
+/* Tactile 3D Mechanical Keycaps */
+.cp-keycaps-stage {
+  background: var(--color-obsidian);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-cards);
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.cp-keycaps-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: #070809;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cp-keycap {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 5px solid #161719;
+  background: linear-gradient(180deg, #36373a 0%, #242528 100%);
+  color: var(--color-pure);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transform: translateY(0);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-bottom-width 0.14s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.cp-keycap:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.cp-keycap.is-pressed,
+.cp-keycap:active {
+  transform: translateY(4px);
+  border-bottom-width: 1px;
+  border-color: var(--color-cyan-signal);
+  color: var(--color-cyan-signal);
+  background: linear-gradient(180deg, #27282b 0%, #191a1c 100%);
+}
+
+@media (max-width: 575.98px) {
+  .cp-keycaps-stage {
+    padding: 20px 16px;
+  }
+  .cp-keycap {
+    width: 42px;
+    height: 44px;
+    font-size: 15px;
+  }
 }
 
 /* Section Alternating Surfaces */
@@ -452,6 +554,12 @@ body.cp-landing .cp-sans-title {
 
 .cp-band-abyss {
   background: var(--color-abyss);
+}
+
+#how-it-works.cp-band-abyss {
+  background:
+    radial-gradient(ellipse 75% 180px at 50% 0%, rgba(82, 39, 255, 0.08) 0%, transparent 100%),
+    var(--color-abyss);
 }
 
 /* Graphite Showcase Module (90px Framing) */
@@ -701,7 +809,7 @@ body.cp-landing .cp-sans-title {
 
 @media (max-width: 767.98px) {
   .cp-hero-sky {
-    padding: 56px 0 52px;
+    padding: 112px 0 64px;
   }
   .cp-band {
     padding: 56px 0;

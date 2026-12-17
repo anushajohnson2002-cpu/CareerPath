@@ -78,7 +78,19 @@ class LandingTemplateTests(unittest.TestCase):
         self.assertIn('cp-silver-card', html)
         self.assertIn('cp-showcase-frame', html)
         self.assertIn('cp-tile-iris', html)
-        self.assertIn('CAREER BENCHMARKS', html)
+        self.assertIn('CAREER PATHS', html)
+        self.assertIn('Discover My Career', html)
+        self.assertIn('Explore All Careers', html)
+        self.assertIn('cp-keycaps-stage', html)
+        self.assertIn('cp-keycap', html)
+        self.assertIn('cp-silk-canvas', html)
+        self.assertIn('silk-bg.js', html)
+
+        silk_resp = self.client.get('/static/js/silk-bg.js')
+        try:
+            self.assertEqual(silk_resp.status_code, 200)
+        finally:
+            silk_resp.close()
 
         css_resp = self.client.get('/static/css/landing.css')
         try:
