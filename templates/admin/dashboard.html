@@ -36,8 +36,9 @@
     </div>
     <div class="col-6 col-lg">
       <div class="cp-stat-card">
-        <div class="small fw-semibold text-muted">Questions</div>
-        <div class="cp-stat-value">{{ questions|length }}</div>
+        <div class="small fw-semibold text-muted">Active Questions</div>
+        <div class="cp-stat-value">{{ global_qb_summary.total_active_questions }}</div>
+        <div class="small text-muted">{{ global_qb_summary.skills_with_questions }}/{{ global_qb_summary.total_skills }} skills</div>
       </div>
     </div>
     <div class="col-6 col-lg">
@@ -57,25 +58,25 @@
   <!-- Navigation Tabs -->
   <ul class="nav nav-pills gap-2 mb-4" id="adminTabs" role="tablist">
     <li class="nav-item" role="presentation">
-      <button class="cp-filter-pill active" id="tab-careers" data-bs-toggle="pill" data-bs-target="#pane-careers" type="button" role="tab">Careers ({{ total_careers }})</button>
+      <button class="cp-filter-pill {{ 'active' if active_tab == 'careers' else '' }}" id="tab-careers" data-bs-toggle="pill" data-bs-target="#pane-careers" type="button" role="tab">Careers ({{ total_careers }})</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="cp-filter-pill" id="tab-skills" data-bs-toggle="pill" data-bs-target="#pane-skills" type="button" role="tab">Skills ({{ skills|length }})</button>
+      <button class="cp-filter-pill {{ 'active' if active_tab == 'skills' else '' }}" id="tab-skills" data-bs-toggle="pill" data-bs-target="#pane-skills" type="button" role="tab">Skills ({{ skills|length }})</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="cp-filter-pill" id="tab-questions" data-bs-toggle="pill" data-bs-target="#pane-questions" type="button" role="tab">Questions ({{ questions|length }})</button>
+      <button class="cp-filter-pill {{ 'active' if active_tab == 'questions' else '' }}" id="tab-questions" data-bs-toggle="pill" data-bs-target="#pane-questions" type="button" role="tab">Question Bank ({{ global_qb_summary.total_active_questions }})</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="cp-filter-pill" id="tab-courses" data-bs-toggle="pill" data-bs-target="#pane-courses" type="button" role="tab">Courses ({{ courses|length }})</button>
+      <button class="cp-filter-pill {{ 'active' if active_tab == 'courses' else '' }}" id="tab-courses" data-bs-toggle="pill" data-bs-target="#pane-courses" type="button" role="tab">Courses ({{ courses|length }})</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="cp-filter-pill" id="tab-students" data-bs-toggle="pill" data-bs-target="#pane-students" type="button" role="tab">Students ({{ users|length }})</button>
+      <button class="cp-filter-pill {{ 'active' if active_tab == 'students' else '' }}" id="tab-students" data-bs-toggle="pill" data-bs-target="#pane-students" type="button" role="tab">Students ({{ users|length }})</button>
     </li>
   </ul>
 
   <div class="tab-content">
     <!-- Careers Management (Searchable & Paginated) -->
-    <div class="tab-pane fade show active" id="pane-careers" role="tabpanel">
+    <div class="tab-pane fade {{ 'show active' if active_tab == 'careers' else '' }}" id="pane-careers" role="tabpanel">
       <div class="cp-card overflow-hidden">
         <div class="p-4 border-bottom">
           <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
@@ -234,42 +235,250 @@
       </div>
     </div>
 
-    <!-- Assessment Question Management -->
-    <div class="tab-pane fade" id="pane-questions" role="tabpanel">
-      <div class="cp-card overflow-hidden">
-        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+    <!-- Assessment Question Management & Completeness Report -->
+    <div class="tab-pane fade {{ 'show active' if active_tab == 'questions' else '' }}" id="pane-questions" role="tabpanel">
+      <!-- Question Bank Completeness Report -->
+      <div class="cp-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
           <div>
-            <h5 class="mb-0">Assessment Question Bank</h5>
-            <small class="text-muted">Multiple-choice questions used to estimate student proficiency</small>
+            <h5 class="mb-0">Question Bank Completeness Report</h5>
+            <small class="text-muted">
+              {% if q_cat %}Filtered by category: <strong>{{ q_cat }}</strong> · {% endif %}
+              Coverage across Beginner, Intermediate, and Advanced difficulty levels
+            </small>
           </div>
-          <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question') }}"><i class="bi bi-plus-lg me-1"></i>Add Question</a>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge rounded-pill text-bg-success-subtle text-success-emphasis border px-3 py-2">
+              Beginner: {{ qb_summary.beginner_total }}
+            </span>
+            <span class="badge rounded-pill text-bg-primary-subtle text-primary-emphasis border px-3 py-2">
+              Intermediate: {{ qb_summary.intermediate_total }}
+            </span>
+            <span class="badge rounded-pill text-bg-dark px-3 py-2">
+              Advanced: {{ qb_summary.advanced_total }}
+            </span>
+          </div>
         </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 border bg-light">
+              <div class="small text-muted">Total Skills</div>
+              <div class="h4 mb-0 fw-bold">{{ qb_summary.total_skills }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 border bg-light">
+              <div class="small text-muted">Skills with Questions</div>
+              <div class="h4 mb-0 fw-bold text-primary">{{ qb_summary.skills_with_questions }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 border bg-light">
+              <div class="small text-muted">Complete Banks (5/5/5)</div>
+              <div class="h4 mb-0 fw-bold text-success">{{ qb_summary.skills_complete }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 border bg-light">
+              <div class="small text-muted">Skills Pending (0 Qs)</div>
+              <div class="h4 mb-0 fw-bold {{ 'text-danger' if qb_summary.skills_pending > 0 else 'text-muted' }}">{{ qb_summary.skills_pending }}</div>
+            </div>
+          </div>
+        </div>
+
+        <details {% if q_cat or qb_summary.skills_pending > 0 %}open{% endif %}>
+          <summary class="small fw-semibold text-primary" style="cursor: pointer;">
+            View Per-Skill Question Breakdown ({{ completeness_rows|length }} skill{{ 's' if completeness_rows|length != 1 else '' }})
+          </summary>
+          <div class="table-responsive mt-3" style="max-height: 320px; overflow-y: auto;">
+            <table class="table table-sm cp-table mb-0">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Careers</th>
+                  <th>Beginner</th>
+                  <th>Intermediate</th>
+                  <th>Advanced</th>
+                  <th>Total Active</th>
+                  <th>Status</th>
+                  <th class="text-end">Manage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for sr in completeness_rows %}
+                  <tr>
+                    <td class="fw-semibold">{{ sr.name }}</td>
+                    <td>{{ sr.career_cnt }}</td>
+                    <td>{{ sr.beg_cnt }}</td>
+                    <td>{{ sr.int_cnt }}</td>
+                    <td>{{ sr.adv_cnt }}</td>
+                    <td class="fw-semibold">{{ sr.active_cnt }}</td>
+                    <td>
+                      {% if sr.status == 'Complete' %}
+                        <span class="cp-status cp-status-met">Complete</span>
+                      {% elif sr.status == 'Partial' %}
+                        <span class="cp-status cp-status-pending">Partial</span>
+                      {% else %}
+                        <span class="cp-status cp-status-gap">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', tab='questions', q_cat=q_cat, q_skill=sr.id) }}">View</a>
+                      <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question', skill_id=sr.id) }}">+ Add</a>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="8" class="text-center text-muted py-3">No skills match the selected category.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <!-- Question Bank Management -->
+      <div class="cp-card overflow-hidden">
+        <div class="p-4 border-bottom">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div>
+              <h5 class="mb-0">Assessment Question Bank</h5>
+              <small class="text-muted">Showing {{ questions|length }} of {{ q_total }} matched question(s) (Page {{ q_page }} of {{ q_total_pages }})</small>
+            </div>
+            <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question', skill_id=q_skill) if q_skill else url_for('add_question') }}"><i class="bi bi-plus-lg me-1"></i>Add Question</a>
+          </div>
+
+          <form method="get" action="{{ url_for('admin') }}" class="row g-2">
+            <input type="hidden" name="tab" value="questions">
+            <div class="col-md-3">
+              <select class="form-select form-select-sm" name="q_cat">
+                <option value="">All Career Categories</option>
+                {% for cat in categories %}
+                  <option value="{{ cat }}" {% if q_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <select class="form-select form-select-sm" name="q_skill">
+                <option value="">All Skills</option>
+                {% for s in category_skills %}
+                  <option value="{{ s.id }}" {% if q_skill == s.id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <select class="form-select form-select-sm" name="q_diff">
+                <option value="">All Difficulties</option>
+                {% for d in ['Beginner', 'Intermediate', 'Advanced'] %}
+                  <option value="{{ d }}" {% if q_diff == d %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <select class="form-select form-select-sm" name="q_status">
+                <option value="">All Statuses</option>
+                <option value="active" {% if q_status == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if q_status == 'inactive' %}selected{% endif %}>Inactive</option>
+              </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+              <button class="btn btn-sm btn-cp-primary flex-grow-1" type="submit">Filter</button>
+              <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', tab='questions') }}">Reset</a>
+            </div>
+            <div class="col-12 mt-2">
+              <input class="form-control form-control-sm" type="search" name="q_search" value="{{ q_search }}" placeholder="Search question text, topic, or skill...">
+            </div>
+          </form>
+        </div>
+
         <div class="table-responsive">
           <table class="table cp-table mb-0">
             <thead>
               <tr>
-                <th>Skill</th>
-                <th>Question</th>
-                <th>Options</th>
-                <th>Answer</th>
+                <th>Skill / Topic</th>
+                <th>Difficulty</th>
+                <th>Question, Options &amp; Explanation</th>
+                <th>Answer / Status</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
               {% for q in questions %}
                 <tr>
-                  <td><span class="cp-skill-pill">{{ q.skill }}</span></td>
-                  <td class="fw-semibold small">{{ q.question }}</td>
-                  <td class="small text-muted">
-                    A: {{ q.a }} · B: {{ q.b }} · C: {{ q.c }} · D: {{ q.d }}
+                  <td style="min-width: 170px;">
+                    <span class="cp-skill-pill d-inline-block mb-1">{{ q.skill }}</span>
+                    {% if q.topic %}
+                      <div class="small text-muted">{{ q.topic }}</div>
+                    {% endif %}
                   </td>
-                  <td><span class="cp-status cp-status-met">{{ q.answer }}</span></td>
+                  <td>
+                    <span class="badge rounded-pill {% if q.diff_label == 'Beginner' %}text-bg-success{% elif q.diff_label == 'Intermediate' %}text-bg-primary{% else %}text-bg-dark{% endif %}">
+                      {{ q.diff_label }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="fw-semibold small mb-1">{{ q.question }}</div>
+                    <div class="small text-muted mb-1">
+                      <strong>A:</strong> {{ q.a }} · <strong>B:</strong> {{ q.b }} · <strong>C:</strong> {{ q.c }} · <strong>D:</strong> {{ q.d }}
+                    </div>
+                    {% if q.explanation %}
+                      <div class="small text-success-emphasis"><i class="bi bi-lightbulb me-1"></i>{{ q.explanation }}</div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="mb-1"><span class="cp-status cp-status-met">{{ q.answer }}</span></div>
+                    {% if q.active_flag == 1 %}
+                      <span class="badge text-bg-light border text-success">Active</span>
+                    {% else %}
+                      <span class="badge text-bg-light border text-secondary">Inactive</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <div class="d-flex justify-content-end gap-1">
+                      <a class="btn btn-sm btn-cp-outline" href="{{ url_for('edit_question', qid=q.id) }}">Edit</a>
+                      <form method="post" action="{{ url_for('toggle_question', qid=q.id) }}" class="d-inline">
+                        <input type="hidden" name="q_cat" value="{{ q_cat }}">
+                        <input type="hidden" name="q_skill" value="{{ q_skill or '' }}">
+                        <input type="hidden" name="q_diff" value="{{ q_diff }}">
+                        <input type="hidden" name="q_status" value="{{ q_status }}">
+                        <input type="hidden" name="q_search" value="{{ q_search }}">
+                        <input type="hidden" name="q_page" value="{{ q_page }}">
+                        <button class="btn btn-sm {{ 'btn-outline-warning' if q.active_flag == 1 else 'btn-outline-success' }}" type="submit">
+                          {{ 'Deactivate' if q.active_flag == 1 else 'Activate' }}
+                        </button>
+                      </form>
+                      <form method="post" action="{{ url_for('delete_question', qid=q.id) }}" class="d-inline" onsubmit="return confirm('Delete this question permanently?');">
+                        <input type="hidden" name="q_cat" value="{{ q_cat }}">
+                        <input type="hidden" name="q_skill" value="{{ q_skill or '' }}">
+                        <input type="hidden" name="q_diff" value="{{ q_diff }}">
+                        <input type="hidden" name="q_status" value="{{ q_status }}">
+                        <input type="hidden" name="q_search" value="{{ q_search }}">
+                        <input type="hidden" name="q_page" value="{{ q_page }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                      </form>
+                    </div>
+                  </td>
                 </tr>
               {% else %}
-                <tr><td colspan="4" class="text-center text-muted py-4">No questions found.</td></tr>
+                <tr><td colspan="5" class="text-center text-muted py-4">No questions match the current filters.</td></tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
+
+        {% if q_total_pages > 1 %}
+          <div class="p-3 border-top d-flex justify-content-between align-items-center">
+            <span class="small text-muted">Page {{ q_page }} of {{ q_total_pages }}</span>
+            <div class="d-flex gap-2">
+              {% if q_page > 1 %}
+                <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', tab='questions', q_cat=q_cat, q_skill=q_skill, q_diff=q_diff, q_status=q_status, q_search=q_search, q_page=q_page-1) }}">Previous</a>
+              {% endif %}
+              {% if q_page < q_total_pages %}
+                <a class="btn btn-sm btn-cp-primary" href="{{ url_for('admin', tab='questions', q_cat=q_cat, q_skill=q_skill, q_diff=q_diff, q_status=q_status, q_search=q_search, q_page=q_page+1) }}">Next</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
       </div>
     </div>
 

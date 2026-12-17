@@ -711,13 +711,36 @@ def assess():
         'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
         (u,),
     ).fetchall()
-    q_counts = {
-        r['skill_id']: r['cnt']
-        for r in c.execute('SELECT skill_id, COUNT(*) AS cnt FROM questions GROUP BY skill_id').fetchall()
+    q_counts = {}
+    diff_counts = {}
+    for r in c.execute('''
+        SELECT skill_id,
+               COALESCE(NULLIF(TRIM(difficulty_level), ''), 'Beginner') AS difficulty_level,
+               COUNT(*) AS cnt
+        FROM questions
+        WHERE COALESCE(is_active, 1) = 1
+        GROUP BY skill_id, COALESCE(NULLIF(TRIM(difficulty_level), ''), 'Beginner')
+    ''').fetchall():
+        sid = r['skill_id']
+        diff = r['difficulty_level']
+        diff_counts.setdefault(sid, {'Beginner': 0, 'Intermediate': 0, 'Advanced': 0})
+        if diff in diff_counts[sid]:
+            diff_counts[sid][diff] = r['cnt']
+        q_counts[sid] = q_counts.get(sid, 0) + r['cnt']
+    assessments_map = {
+        r['skill_id']: r
+        for r in c.execute('SELECT * FROM assessments').fetchall()
     }
     latest_map = {s['id']: latest(c, u, s['id']) for s in skills}
     c.close()
-    return render_template('student/assess.html', skills=skills, q_counts=q_counts, latest_map=latest_map)
+    return render_template(
+        'student/assess.html',
+        skills=skills,
+        q_counts=q_counts,
+        diff_counts=diff_counts,
+        assessments_map=assessments_map,
+        latest_map=latest_map,
+    )
 
 
 @app.route('/test/<int:sid>', methods=['GET', 'POST'])
@@ -729,27 +752,55 @@ def test(sid):
         'SELECT s.* FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? AND s.id=?',
         (session['uid'], sid),
     ).fetchone()
-    qs = c.execute('SELECT * FROM questions WHERE skill_id=?', (sid,)).fetchall()
     if not allowed:
         c.close()
         flash('You can only assess selected skills.', 'danger')
         return redirect(url_for('assess'))
+
+    qs = c.execute('''
+        SELECT * FROM questions
+        WHERE skill_id=? AND COALESCE(is_active, 1)=1
+        ORDER BY CASE COALESCE(NULLIF(TRIM(difficulty_level), ''), 'Beginner')
+            WHEN 'Beginner' THEN 1
+            WHEN 'Intermediate' THEN 2
+            ELSE 3
+        END, id
+    ''', (sid,)).fetchall()
+    assessment = c.execute('SELECT * FROM assessments WHERE skill_id=?', (sid,)).fetchone()
+    if not assessment:
+        cur_a = c.execute(
+            'INSERT OR IGNORE INTO assessments(skill_id, title, description, is_active) VALUES(?,?,?,1)',
+            (sid, f"{allowed['name']} Assessment", f"Skill assessment for {allowed['name']}."),
+        )
+        c.commit()
+        assessment = c.execute('SELECT * FROM assessments WHERE skill_id=?', (sid,)).fetchone()
+
     if request.method == 'POST':
         if not qs:
             c.close()
-            flash('No assessment questions are available for this skill yet.', 'warning')
+            flash('This skill assessment is currently Pending validation.', 'warning')
             return redirect(url_for('assess'))
-        correct = sum(1 for q in qs if request.form.get(str(q['id'])) == q['answer'])
+        correct = sum(
+            1
+            for q in qs
+            if (request.form.get(str(q['id'])) or '').strip().upper() == (q['answer'] or '').strip().upper()
+        )
         total = len(qs)
-        score = correct / total * 100
+        score = round(correct / total * 100, 2)
         lv = level(score)
-        c.execute('INSERT INTO results(user_id,skill_id,score,level) VALUES(?,?,?,?)', (session['uid'], sid, score, lv))
+        c.execute(
+            'INSERT INTO results(user_id,skill_id,assessment_id,correct_count,total_questions,score,level) VALUES(?,?,?,?,?,?,?)',
+            (session['uid'], sid, assessment['id'] if assessment else None, correct, total, score, lv),
+        )
         c.commit()
         c.close()
-        flash(f'Test complete: {correct}/{total}, estimated level {lv}/5', 'success')
+        flash(
+            f"{allowed['name']} Assessment complete: {correct}/{total} ({score:.1f}%), assessed proficiency level {lv}/5.",
+            'success',
+        )
         return redirect(url_for('results'))
     c.close()
-    return render_template('student/test.html', skill=allowed, qs=qs)
+    return render_template('student/test.html', skill=allowed, assessment=assessment, qs=qs)
 
 
 @app.route('/results')
@@ -855,6 +906,90 @@ def progress(cid):
     return redirect(url_for('roadmap'))
 
 
+def build_question_bank_report(c, q_cat=''):
+    """Compute per-skill and summary completeness metrics for the admin Question Bank report."""
+    skill_filter_sql = ''
+    params = []
+    if q_cat:
+        skill_filter_sql = '''
+            WHERE EXISTS (
+                SELECT 1
+                FROM career_skills cs
+                JOIN careers ca ON ca.id = cs.career_id
+                WHERE cs.skill_id = s.id AND ca.category = ?
+            )
+        '''
+        params.append(q_cat)
+
+    rows = c.execute(
+        f'''
+        SELECT s.id, s.name,
+               SUM(CASE WHEN COALESCE(q.is_active, 1)=1 AND q.id IS NOT NULL THEN 1 ELSE 0 END) AS active_cnt,
+               SUM(CASE WHEN COALESCE(q.is_active, 1)=0 AND q.id IS NOT NULL THEN 1 ELSE 0 END) AS inactive_cnt,
+               SUM(CASE WHEN COALESCE(q.is_active, 1)=1 AND COALESCE(NULLIF(TRIM(q.difficulty_level), ''), 'Beginner')='Beginner' THEN 1 ELSE 0 END) AS beg_cnt,
+               SUM(CASE WHEN COALESCE(q.is_active, 1)=1 AND q.difficulty_level='Intermediate' THEN 1 ELSE 0 END) AS int_cnt,
+               SUM(CASE WHEN COALESCE(q.is_active, 1)=1 AND q.difficulty_level='Advanced' THEN 1 ELSE 0 END) AS adv_cnt,
+               (SELECT COUNT(DISTINCT cs2.career_id) FROM career_skills cs2 WHERE cs2.skill_id = s.id) AS career_cnt
+        FROM skills s
+        LEFT JOIN questions q ON q.skill_id = s.id
+        {skill_filter_sql}
+        GROUP BY s.id, s.name
+        ORDER BY s.name
+        ''',
+        params,
+    ).fetchall()
+
+    report_rows = []
+    summary = {
+        'total_skills': len(rows),
+        'skills_with_questions': 0,
+        'skills_complete': 0,
+        'skills_partial': 0,
+        'skills_pending': 0,
+        'total_active_questions': 0,
+        'total_inactive_questions': 0,
+        'beginner_total': 0,
+        'intermediate_total': 0,
+        'advanced_total': 0,
+    }
+    for r in rows:
+        active_cnt = r['active_cnt'] or 0
+        inactive_cnt = r['inactive_cnt'] or 0
+        beg_cnt = r['beg_cnt'] or 0
+        int_cnt = r['int_cnt'] or 0
+        adv_cnt = r['adv_cnt'] or 0
+        if beg_cnt >= 5 and int_cnt >= 5 and adv_cnt >= 5:
+            status = 'Complete'
+            summary['skills_complete'] += 1
+        elif active_cnt > 0:
+            status = 'Partial'
+            summary['skills_partial'] += 1
+        else:
+            status = 'Pending'
+            summary['skills_pending'] += 1
+        if active_cnt > 0:
+            summary['skills_with_questions'] += 1
+        summary['total_active_questions'] += active_cnt
+        summary['total_inactive_questions'] += inactive_cnt
+        summary['beginner_total'] += beg_cnt
+        summary['intermediate_total'] += int_cnt
+        summary['advanced_total'] += adv_cnt
+        report_rows.append(
+            {
+                'id': r['id'],
+                'name': r['name'],
+                'career_cnt': r['career_cnt'],
+                'active_cnt': active_cnt,
+                'inactive_cnt': inactive_cnt,
+                'beg_cnt': beg_cnt,
+                'int_cnt': int_cnt,
+                'adv_cnt': adv_cnt,
+                'status': status,
+            }
+        )
+    return report_rows, summary
+
+
 @app.route('/admin')
 @logged
 @role('admin')
@@ -882,14 +1017,89 @@ def admin():
     skills = c.execute('''
         SELECT s.id, s.name,
                (SELECT COUNT(*) FROM career_skills cs WHERE cs.skill_id=s.id) AS career_cnt,
-               (SELECT COUNT(*) FROM questions q WHERE q.skill_id=s.id) AS question_cnt,
+               (SELECT COUNT(*) FROM questions q WHERE q.skill_id=s.id AND COALESCE(q.is_active, 1)=1) AS question_cnt,
                (SELECT COUNT(*) FROM courses co WHERE co.skill_id=s.id) AS course_cnt
         FROM skills s
         ORDER BY s.name
     ''').fetchall()
+
+    # Question Bank filters & completeness report
+    q_cat = request.args.get('q_cat', '').strip()
+    q_skill = request.args.get('q_skill', type=int)
+    q_diff = request.args.get('q_diff', '').strip()
+    q_status = request.args.get('q_status', '').strip()
+    q_search = request.args.get('q_search', '').strip()
+    q_page = max(1, request.args.get('q_page', 1, type=int) or 1)
+    q_per_page = 25
+
+    completeness_rows, qb_summary = build_question_bank_report(c, q_cat=q_cat)
+    global_completeness_rows, global_qb_summary = (
+        (completeness_rows, qb_summary) if not q_cat else build_question_bank_report(c, q_cat='')
+    )
+
+    q_where = []
+    q_params = []
+    if q_cat:
+        q_where.append('''EXISTS (
+            SELECT 1 FROM career_skills cs JOIN careers ca ON ca.id=cs.career_id
+            WHERE cs.skill_id=q.skill_id AND ca.category=?
+        )''')
+        q_params.append(q_cat)
+    if q_skill:
+        q_where.append('q.skill_id=?')
+        q_params.append(q_skill)
+    if q_diff in ('Beginner', 'Intermediate', 'Advanced'):
+        q_where.append("COALESCE(NULLIF(TRIM(q.difficulty_level), ''), 'Beginner')=?")
+        q_params.append(q_diff)
+    if q_status == 'active':
+        q_where.append('COALESCE(q.is_active, 1)=1')
+    elif q_status == 'inactive':
+        q_where.append('COALESCE(q.is_active, 1)=0')
+    if q_search:
+        like_term = f'%{q_search}%'
+        q_where.append("(q.question LIKE ? OR COALESCE(q.topic, '') LIKE ? OR s.name LIKE ?)")
+        q_params.extend([like_term, like_term, like_term])
+
+    where_clause = ('WHERE ' + ' AND '.join(q_where)) if q_where else ''
+    q_total = c.execute(
+        f'SELECT COUNT(*) FROM questions q JOIN skills s ON s.id=q.skill_id {where_clause}',
+        q_params,
+    ).fetchone()[0]
+    q_total_pages = max(1, (q_total + q_per_page - 1) // q_per_page)
+    if q_page > q_total_pages:
+        q_page = q_total_pages
+    q_offset = (q_page - 1) * q_per_page
     questions = c.execute(
-        'SELECT q.*, s.name AS skill FROM questions q JOIN skills s ON s.id=q.skill_id ORDER BY s.name, q.id'
+        f'''
+        SELECT q.*, s.name AS skill,
+               COALESCE(NULLIF(TRIM(q.difficulty_level), ''), 'Beginner') AS diff_label,
+               COALESCE(q.is_active, 1) AS active_flag
+        FROM questions q
+        JOIN skills s ON s.id=q.skill_id
+        {where_clause}
+        ORDER BY s.name,
+                 CASE COALESCE(NULLIF(TRIM(q.difficulty_level), ''), 'Beginner')
+                     WHEN 'Beginner' THEN 1
+                     WHEN 'Intermediate' THEN 2
+                     ELSE 3
+                 END,
+                 q.id DESC
+        LIMIT ? OFFSET ?
+        ''',
+        q_params + [q_per_page, q_offset],
     ).fetchall()
+
+    category_skills = skills
+    if q_cat:
+        category_skills = [r for r in completeness_rows]
+
+    active_tab = request.args.get('tab', '').strip()
+    if not active_tab:
+        if any(k in request.args for k in ('q_cat', 'q_skill', 'q_diff', 'q_status', 'q_search', 'q_page')):
+            active_tab = 'questions'
+        else:
+            active_tab = 'careers'
+
     c.close()
     return render_template(
         'admin/dashboard.html',
@@ -903,7 +1113,21 @@ def admin():
         career_category=career_category,
         categories=CATEGORIES,
         skills=skills,
+        category_skills=category_skills,
         questions=questions,
+        completeness_rows=completeness_rows,
+        qb_summary=qb_summary,
+        global_qb_summary=global_qb_summary,
+        q_cat=q_cat,
+        q_skill=q_skill,
+        q_diff=q_diff,
+        q_status=q_status,
+        q_search=q_search,
+        q_page=q_page,
+        q_total=q_total,
+        q_total_pages=q_total_pages,
+        q_per_page=q_per_page,
+        active_tab=active_tab,
     )
 
 
@@ -1078,23 +1302,154 @@ def toggle_career(cid):
     return redirect(url_for('admin', career_q=request.args.get('career_q', ''), career_category=request.args.get('career_category', ''), career_page=request.args.get('career_page', 1)))
 
 
+def _parse_question_form(form):
+    """Validate and extract question form fields cleanly for add and edit routes."""
+    sid = int(form['skill'])
+    q_text = form.get('question', '').strip()
+    opt_a = form.get('a', '').strip()
+    opt_b = form.get('b', '').strip()
+    opt_c = form.get('c', '').strip()
+    opt_d = form.get('d', '').strip()
+    ans = form.get('answer', 'A').strip().upper()
+    diff = form.get('difficulty_level', 'Beginner').strip()
+    topic = form.get('topic', '').strip()
+    explanation = form.get('explanation', '').strip()
+    is_active = 1 if form.get('is_active', '1') in ('1', 'on', 'true', 'yes') else 0
+    if ans not in ('A', 'B', 'C', 'D'):
+        ans = 'A'
+    if diff not in ('Beginner', 'Intermediate', 'Advanced'):
+        diff = 'Beginner'
+    return sid, q_text, opt_a, opt_b, opt_c, opt_d, ans, diff, topic, explanation, is_active
+
+
 @app.route('/admin/question', methods=['GET', 'POST'])
 @logged
 @role('admin')
 def add_question():
     c = db()
     skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    pre_skill = request.args.get('skill_id', type=int)
     if request.method == 'POST':
-        c.execute(
-            'INSERT INTO questions(skill_id,question,a,b,c,d,answer) VALUES(?,?,?,?,?,?,?)',
-            (int(request.form['skill']), request.form['question'], request.form['a'], request.form['b'], request.form['c'], request.form['d'], request.form['answer']),
-        )
-        c.commit()
-        c.close()
-        flash('Question added.', 'success')
-        return redirect(url_for('admin'))
+        sid, q_text, opt_a, opt_b, opt_c, opt_d, ans, diff, topic, explanation, is_active = _parse_question_form(request.form)
+        if not q_text or not all([opt_a, opt_b, opt_c, opt_d]):
+            c.close()
+            flash('Question text and all four options are required.', 'warning')
+            return render_template('admin/add_question.html', skills=skills, q=None, pre_skill=sid, mode='add')
+        try:
+            c.execute(
+                '''
+                INSERT INTO questions(skill_id,question,a,b,c,d,answer,explanation,difficulty_level,topic,is_active)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                ''',
+                (sid, q_text, opt_a, opt_b, opt_c, opt_d, ans, explanation, diff, topic, is_active),
+            )
+            c.execute(
+                'INSERT OR IGNORE INTO assessments(skill_id, title, description, is_active) VALUES(?,?,?,1)',
+                (sid, f"{c.execute('SELECT name FROM skills WHERE id=?', (sid,)).fetchone()['name']} Assessment", ''),
+            )
+            c.commit()
+            c.close()
+            flash('Question added to bank.', 'success')
+            return redirect(url_for('admin', tab='questions', q_skill=sid))
+        except sqlite3.IntegrityError:
+            c.rollback()
+            c.close()
+            flash('A question with that exact text already exists for the selected skill.', 'danger')
+            return render_template('admin/add_question.html', skills=skills, q=None, pre_skill=sid, mode='add')
     c.close()
-    return render_template('admin/add_question.html', skills=skills)
+    return render_template('admin/add_question.html', skills=skills, q=None, pre_skill=pre_skill, mode='add')
+
+
+@app.route('/admin/question/<int:qid>/edit', methods=['GET', 'POST'])
+@logged
+@role('admin')
+def edit_question(qid):
+    c = db()
+    q_row = c.execute('SELECT * FROM questions WHERE id=?', (qid,)).fetchone()
+    if not q_row:
+        c.close()
+        flash('Question not found.', 'danger')
+        return redirect(url_for('admin', tab='questions'))
+    skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
+    if request.method == 'POST':
+        sid, q_text, opt_a, opt_b, opt_c, opt_d, ans, diff, topic, explanation, is_active = _parse_question_form(request.form)
+        if not q_text or not all([opt_a, opt_b, opt_c, opt_d]):
+            c.close()
+            flash('Question text and all four options are required.', 'warning')
+            return render_template('admin/add_question.html', skills=skills, q=q_row, pre_skill=sid, mode='edit')
+        try:
+            c.execute(
+                '''
+                UPDATE questions
+                SET skill_id=?, question=?, a=?, b=?, c=?, d=?, answer=?,
+                    explanation=?, difficulty_level=?, topic=?, is_active=?
+                WHERE id=?
+                ''',
+                (sid, q_text, opt_a, opt_b, opt_c, opt_d, ans, explanation, diff, topic, is_active, qid),
+            )
+            c.commit()
+            c.close()
+            flash('Question updated.', 'success')
+            return redirect(url_for('admin', tab='questions', q_skill=sid))
+        except sqlite3.IntegrityError:
+            c.rollback()
+            c.close()
+            flash('Another question with that exact text already exists for the selected skill.', 'danger')
+            return render_template('admin/add_question.html', skills=skills, q=q_row, pre_skill=sid, mode='edit')
+    c.close()
+    return render_template('admin/add_question.html', skills=skills, q=q_row, pre_skill=q_row['skill_id'], mode='edit')
+
+
+@app.route('/admin/question/<int:qid>/toggle', methods=['POST'])
+@logged
+@role('admin')
+def toggle_question(qid):
+    c = db()
+    q_row = c.execute('SELECT id, skill_id, COALESCE(is_active, 1) AS active_flag FROM questions WHERE id=?', (qid,)).fetchone()
+    if not q_row:
+        c.close()
+        flash('Question not found.', 'danger')
+        return redirect(url_for('admin', tab='questions'))
+    new_state = 0 if q_row['active_flag'] == 1 else 1
+    c.execute('UPDATE questions SET is_active=? WHERE id=?', (new_state, qid))
+    c.commit()
+    c.close()
+    flash('Question activated.' if new_state == 1 else 'Question deactivated.', 'info')
+    return redirect(
+        url_for(
+            'admin',
+            tab='questions',
+            q_cat=request.form.get('q_cat', ''),
+            q_skill=request.form.get('q_skill') or None,
+            q_diff=request.form.get('q_diff', ''),
+            q_status=request.form.get('q_status', ''),
+            q_search=request.form.get('q_search', ''),
+            q_page=request.form.get('q_page', 1),
+        )
+    )
+
+
+@app.route('/admin/question/<int:qid>/delete', methods=['POST'])
+@logged
+@role('admin')
+def delete_question(qid):
+    c = db()
+    c.execute('DELETE FROM questions WHERE id=?', (qid,))
+    c.commit()
+    c.close()
+    flash('Question deleted.', 'info')
+    return redirect(
+        url_for(
+            'admin',
+            tab='questions',
+            q_cat=request.form.get('q_cat', ''),
+            q_skill=request.form.get('q_skill') or None,
+            q_diff=request.form.get('q_diff', ''),
+            q_status=request.form.get('q_status', ''),
+            q_search=request.form.get('q_search', ''),
+            q_page=request.form.get('q_page', 1),
+        )
+    )
 
 
 if __name__ == '__main__':

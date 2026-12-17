@@ -2,32 +2,76 @@
 {% block title %}{{ skill.name }} Assessment — CareerPath{% endblock %}
 
 {% block content %}
-<div class="container py-4 py-lg-5" style="max-width: 840px;">
+<div class="container py-4 py-lg-5" style="max-width: 900px;">
   <div class="cp-page-banner mb-4">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
       <div>
         <span class="cp-hero-badge mb-2"><i class="bi bi-ui-checks-grid"></i> Skill Assessment</span>
-        <h1 class="h2 mb-1">{{ skill.name }} Assessment</h1>
-        <p class="text-light text-opacity-75 mb-0">Answer all questions below. Your score is converted into an estimated proficiency level from 0 to 5.</p>
+        <h1 class="h2 mb-1">{{ assessment.title if assessment and assessment.title else (skill.name ~ ' Assessment') }}</h1>
+        <p class="text-light text-opacity-75 mb-0">
+          {{ assessment.description if assessment and assessment.description else 'Answer all multiple-choice questions below to determine your estimated 0–5 proficiency level.' }}
+        </p>
       </div>
-      <div class="badge bg-white text-dark px-3 py-2 fs-6 rounded-3">
+      <div class="badge bg-white text-dark px-3 py-2 fs-6 rounded-3 flex-shrink-0">
         {{ qs|length }} Question{{ 's' if qs|length != 1 else '' }}
       </div>
     </div>
   </div>
 
   {% if qs %}
-    <form class="d-grid gap-3" method="post" action="{{ url_for('test', sid=skill.id) }}">
+    <div class="cp-card p-3 p-md-4 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <span class="small fw-semibold text-muted" id="cpQuizStepLabel">Question 1 of {{ qs|length }}</span>
+        <span class="small fw-semibold text-primary" id="cpQuizAnsweredLabel">0 / {{ qs|length }} answered</span>
+      </div>
+      <div class="progress cp-progress mb-3" role="progressbar" aria-label="Assessment progress">
+        <div class="progress-bar bg-primary" id="cpQuizProgressBar" style="width: {{ (100 / (qs|length))|round|int }}%"></div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-1 align-items-center" aria-label="Question Navigation">
+        <span class="small text-muted me-2">Jump to:</span>
+        {% for q in qs %}
+          <button
+            type="button"
+            class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-outline-secondary' }} cp-qnav-btn"
+            data-q-index="{{ loop.index0 }}"
+            data-q-id="{{ q.id }}"
+            style="min-width: 36px;"
+          >
+            {{ loop.index }}
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="alert alert-warning d-none" id="cpQuizValidationAlert" role="alert">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      <span id="cpQuizValidationText">Please answer all questions before submitting.</span>
+    </div>
+
+    <form id="cpAssessmentForm" method="post" action="{{ url_for('test', sid=skill.id) }}">
       {% for q in qs %}
-        <div class="cp-card p-4">
-          <p class="fw-bold mb-3">
-            <span class="badge text-bg-light border text-primary me-2">Q{{ loop.index }}</span>
-            {{ q.question }}
-          </p>
+        {% set q_idx = loop.index0 %}
+        {% set diff = q.difficulty_level or 'Beginner' %}
+        <div class="cp-card p-4 cp-question-slide {{ '' if loop.first else 'd-none' }}" data-slide-index="{{ q_idx }}" data-q-id="{{ q.id }}">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="badge text-bg-light border text-primary">Q{{ loop.index }} of {{ qs|length }}</span>
+              <span class="badge rounded-pill {% if diff == 'Beginner' %}text-bg-success{% elif diff == 'Intermediate' %}text-bg-primary{% else %}text-bg-dark{% endif %}">
+                {{ diff }}
+              </span>
+              {% if q.topic %}
+                <span class="badge rounded-pill text-bg-light border text-secondary">{{ q.topic }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <p class="fs-5 fw-semibold mb-4">{{ q.question }}</p>
+
           <div class="d-grid gap-2">
             {% for letter, opt in [('A', q.a), ('B', q.b), ('C', q.c), ('D', q.d)] %}
               <label class="cp-option-label">
-                <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="{{ q.id }}" value="{{ letter }}" required>
+                <input class="form-check-input mt-0 flex-shrink-0 cp-q-radio" type="radio" name="{{ q.id }}" value="{{ letter }}" data-q-index="{{ q_idx }}">
                 <span><strong class="me-1">{{ letter }}.</strong> {{ opt }}</span>
               </label>
             {% endfor %}
@@ -35,19 +79,114 @@
         </div>
       {% endfor %}
 
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-        <a class="btn btn-cp-outline" href="{{ url_for('assess') }}">Back to Assessments</a>
-        <button class="btn btn-cp-teal btn-lg px-4" type="submit">
-          <i class="bi bi-check2-all me-1"></i>Submit Test
-        </button>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+        <div class="d-flex gap-2">
+          <a class="btn btn-cp-outline" href="{{ url_for('assess') }}"><i class="bi bi-arrow-left me-1"></i>Assessments</a>
+          <button class="btn btn-outline-secondary" type="button" id="cpPrevBtn" disabled>
+            <i class="bi bi-chevron-left me-1"></i>Previous
+          </button>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button class="btn btn-cp-primary" type="button" id="cpNextBtn" {% if qs|length <= 1 %}disabled{% endif %}>
+            Next<i class="bi bi-chevron-right ms-1"></i>
+          </button>
+          <button class="btn btn-cp-teal px-4" type="submit" id="cpSubmitBtn">
+            <i class="bi bi-check2-all me-1"></i>Submit Assessment
+          </button>
+        </div>
       </div>
     </form>
+
+    <script>
+      (function () {
+        var total = {{ qs|length }};
+        var current = 0;
+        var slides = Array.prototype.slice.call(document.querySelectorAll('.cp-question-slide'));
+        var navBtns = Array.prototype.slice.call(document.querySelectorAll('.cp-qnav-btn'));
+        var radios = Array.prototype.slice.call(document.querySelectorAll('.cp-q-radio'));
+        var prevBtn = document.getElementById('cpPrevBtn');
+        var nextBtn = document.getElementById('cpNextBtn');
+        var stepLabel = document.getElementById('cpQuizStepLabel');
+        var answeredLabel = document.getElementById('cpQuizAnsweredLabel');
+        var progressBar = document.getElementById('cpQuizProgressBar');
+        var alertBox = document.getElementById('cpQuizValidationAlert');
+        var alertText = document.getElementById('cpQuizValidationText');
+        var form = document.getElementById('cpAssessmentForm');
+
+        function isQuestionAnswered(idx) {
+          var qId = slides[idx].getAttribute('data-q-id');
+          return !!form.querySelector('input[name="' + qId + '"]:checked');
+        }
+
+        function refreshNavState() {
+          var answeredCount = 0;
+          navBtns.forEach(function (btn, idx) {
+            var answered = isQuestionAnswered(idx);
+            if (answered) answeredCount += 1;
+            btn.className = 'btn btn-sm cp-qnav-btn ';
+            if (idx === current) {
+              btn.className += 'btn-primary fw-bold';
+            } else if (answered) {
+              btn.className += 'btn-success';
+            } else {
+              btn.className += 'btn-outline-secondary';
+            }
+          });
+          answeredLabel.textContent = answeredCount + ' / ' + total + ' answered';
+          progressBar.style.width = Math.round(((current + 1) / total) * 100) + '%';
+          stepLabel.textContent = 'Question ' + (current + 1) + ' of ' + total;
+        }
+
+        function showSlide(idx) {
+          if (idx < 0 || idx >= total) return;
+          current = idx;
+          slides.forEach(function (s, i) {
+            s.classList.toggle('d-none', i !== current);
+          });
+          prevBtn.disabled = current === 0;
+          nextBtn.disabled = current === total - 1;
+          refreshNavState();
+        }
+
+        prevBtn.addEventListener('click', function () {
+          showSlide(current - 1);
+        });
+        nextBtn.addEventListener('click', function () {
+          showSlide(current + 1);
+        });
+        navBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            showSlide(parseInt(btn.getAttribute('data-q-index'), 10));
+          });
+        });
+        radios.forEach(function (r) {
+          r.addEventListener('change', function () {
+            alertBox.classList.add('d-none');
+            refreshNavState();
+          });
+        });
+        form.addEventListener('submit', function (e) {
+          for (var i = 0; i < total; i++) {
+            if (!isQuestionAnswered(i)) {
+              e.preventDefault();
+              alertText.textContent = 'Please answer Question ' + (i + 1) + ' before submitting your assessment.';
+              alertBox.classList.remove('d-none');
+              showSlide(i);
+              return;
+            }
+          }
+        });
+
+        showSlide(0);
+      })();
+    </script>
   {% else %}
     <div class="cp-card p-5 text-center">
-      <div class="cp-icon-box mx-auto mb-3"><i class="bi bi-journal-x"></i></div>
-      <h4 class="h5 mb-2">No Questions Available Yet</h4>
+      <div class="cp-icon-box mx-auto mb-3"><i class="bi bi-hourglass-split"></i></div>
+      <h4 class="h5 mb-2">Assessment Pending</h4>
       <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
-        This skill is part of the occupation skill catalog, but curated MCQ questions have not yet been added by an administrator.
+        Validated assessment questions are not yet available for this skill. Please check back after an administrator publishes its question bank.
       </p>
       <a class="btn btn-cp-outline" href="{{ url_for('assess') }}">Back to Assessments</a>
     </div>
