@@ -170,6 +170,14 @@ def ensure_schema(c):
     CREATE TABLE IF NOT EXISTS student_career(user_id INTEGER,career_id INTEGER);
     CREATE TABLE IF NOT EXISTS student_skills(user_id INTEGER,skill_id INTEGER,PRIMARY KEY(user_id,skill_id));
     CREATE TABLE IF NOT EXISTS results(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,skill_id INTEGER,score REAL,level INTEGER,created TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS assessments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        skill_id INTEGER UNIQUE,
+        title TEXT,
+        description TEXT DEFAULT '',
+        is_active INTEGER DEFAULT 1,
+        created TEXT DEFAULT CURRENT_TIMESTAMP
+    );
     CREATE TABLE IF NOT EXISTS progress(user_id INTEGER,course_id INTEGER,status TEXT DEFAULT 'Not Started',updated TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,course_id));
     CREATE TABLE IF NOT EXISTS career_alternate_titles(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -219,6 +227,24 @@ def ensure_schema(c):
     if 'source' not in cs_cols:
         c.execute("ALTER TABLE career_skills ADD COLUMN source TEXT DEFAULT 'app'")
 
+    q_cols = {r[1] for r in c.execute('PRAGMA table_info(questions)').fetchall()}
+    if 'explanation' not in q_cols:
+        c.execute("ALTER TABLE questions ADD COLUMN explanation TEXT DEFAULT ''")
+    if 'difficulty_level' not in q_cols:
+        c.execute("ALTER TABLE questions ADD COLUMN difficulty_level TEXT DEFAULT 'Beginner'")
+    if 'topic' not in q_cols:
+        c.execute("ALTER TABLE questions ADD COLUMN topic TEXT DEFAULT ''")
+    if 'is_active' not in q_cols:
+        c.execute('ALTER TABLE questions ADD COLUMN is_active INTEGER DEFAULT 1')
+
+    res_cols = {r[1] for r in c.execute('PRAGMA table_info(results)').fetchall()}
+    if 'assessment_id' not in res_cols:
+        c.execute('ALTER TABLE results ADD COLUMN assessment_id INTEGER')
+    if 'correct_count' not in res_cols:
+        c.execute('ALTER TABLE results ADD COLUMN correct_count INTEGER DEFAULT 0')
+    if 'total_questions' not in res_cols:
+        c.execute('ALTER TABLE results ADD COLUMN total_questions INTEGER DEFAULT 0')
+
     c.executescript('''
     CREATE INDEX IF NOT EXISTS idx_careers_onet_code ON careers(onet_code);
     CREATE INDEX IF NOT EXISTS idx_careers_category ON careers(category);
@@ -228,6 +254,25 @@ def ensure_schema(c):
     CREATE INDEX IF NOT EXISTS idx_alt_career ON career_alternate_titles(career_id);
     CREATE INDEX IF NOT EXISTS idx_alt_title ON career_alternate_titles(title);
     CREATE INDEX IF NOT EXISTS idx_soft_career ON career_software_skills(career_id);
+    CREATE INDEX IF NOT EXISTS idx_questions_skill ON questions(skill_id);
+    CREATE INDEX IF NOT EXISTS idx_questions_active ON questions(is_active);
+    CREATE INDEX IF NOT EXISTS idx_questions_diff ON questions(difficulty_level);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_unique ON questions(skill_id, lower(trim(question)));
+    CREATE INDEX IF NOT EXISTS idx_results_user_skill ON results(user_id, skill_id);
+    ''')
+
+    c.execute('UPDATE questions SET is_active=1 WHERE is_active IS NULL')
+    c.execute("UPDATE questions SET difficulty_level='Beginner' WHERE COALESCE(difficulty_level, '')=''")
+    # Ensure every skill has an assessment record and backfill assessment_id on results
+    c.execute('''
+        INSERT OR IGNORE INTO assessments(skill_id, title, description, is_active)
+        SELECT s.id, s.name || ' Assessment', 'Skill proficiency assessment for ' || s.name, 1
+        FROM skills s
+    ''')
+    c.execute('''
+        UPDATE results
+        SET assessment_id = (SELECT a.id FROM assessments a WHERE a.skill_id = results.skill_id)
+        WHERE assessment_id IS NULL
     ''')
 
     c.execute('UPDATE careers SET is_active=1 WHERE is_active IS NULL')

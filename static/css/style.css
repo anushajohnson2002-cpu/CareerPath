@@ -613,7 +613,8 @@ a:hover {
   border: 1px solid rgba(245, 158, 11, 0.32);
 }
 
-.cp-status-missing {
+.cp-status-missing,
+.cp-status-gap {
   background: rgba(239, 68, 68, 0.16);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.32);
