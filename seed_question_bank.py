@@ -1,11 +1,11 @@
-"""Seed and validate the SQLite Skill Assessment Question Bank across all skills."""
+"""Seed and validate the PostgreSQL Skill Assessment Question Bank across all skills."""
 
 import importlib
 import os
 import pkgutil
-import sqlite3
 import sys
 
+from db_compat import get_connection
 from import_onet import ensure_schema
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -30,12 +30,11 @@ def load_batches():
     return starter_explanations, questions_by_skill
 
 
-def seed_question_bank(db_path=DB_PATH):
+def seed_question_bank(database_url=None):
     """Apply schema upgrades, enrich existing starter rows, seed all questions, and validate."""
     starter_explanations, questions_by_skill = load_batches()
 
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
+    conn = get_connection(database_url)
     try:
         ensure_schema(conn)
 

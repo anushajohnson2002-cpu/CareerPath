@@ -17,12 +17,12 @@ from pathlib import Path
 import argparse
 import csv
 import re
-import sqlite3
+from db_compat import get_connection
 
 from curated_careers import sync_curated_careers
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / 'career_learning.db'
+ARCHIVE_DB = ROOT / 'backups' / 'career_learning.db'
 
 CATEGORIES = [
     'Technology and IT',
@@ -158,20 +158,30 @@ def get(row, *names):
     return ''
 
 
+def _table_columns(c, table_name):
+    return {
+        r[0]
+        for r in c.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=?",
+            (table_name,),
+        ).fetchall()
+    }
+
+
 def ensure_schema(c):
     """Ensure base and extended O*NET tables/columns exist without dropping any records."""
     c.executescript('''
-    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,password TEXT,role TEXT DEFAULT 'student');
-    CREATE TABLE IF NOT EXISTS careers(id INTEGER PRIMARY KEY,name TEXT,description TEXT);
-    CREATE TABLE IF NOT EXISTS skills(id INTEGER PRIMARY KEY,name TEXT UNIQUE);
+    CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY,name TEXT,email TEXT UNIQUE,password TEXT,role TEXT DEFAULT 'student');
+    CREATE TABLE IF NOT EXISTS careers(id SERIAL PRIMARY KEY,name TEXT,description TEXT);
+    CREATE TABLE IF NOT EXISTS skills(id SERIAL PRIMARY KEY,name TEXT UNIQUE);
     CREATE TABLE IF NOT EXISTS career_skills(career_id INTEGER,skill_id INTEGER,required INTEGER,priority TEXT,PRIMARY KEY(career_id,skill_id));
-    CREATE TABLE IF NOT EXISTS questions(id INTEGER PRIMARY KEY AUTOINCREMENT,skill_id INTEGER,question TEXT,a TEXT,b TEXT,c TEXT,d TEXT,answer TEXT);
-    CREATE TABLE IF NOT EXISTS courses(id INTEGER PRIMARY KEY,title TEXT,description TEXT,platform TEXT,skill_id INTEGER,level TEXT,url TEXT);
-    CREATE TABLE IF NOT EXISTS student_career(user_id INTEGER,career_id INTEGER);
+    CREATE TABLE IF NOT EXISTS questions(id SERIAL PRIMARY KEY,skill_id INTEGER,question TEXT,a TEXT,b TEXT,c TEXT,d TEXT,answer TEXT);
+    CREATE TABLE IF NOT EXISTS courses(id SERIAL PRIMARY KEY,title TEXT,description TEXT,platform TEXT,skill_id INTEGER,level TEXT,url TEXT);
+    CREATE TABLE IF NOT EXISTS student_career(id SERIAL PRIMARY KEY,user_id INTEGER,career_id INTEGER);
     CREATE TABLE IF NOT EXISTS student_skills(user_id INTEGER,skill_id INTEGER,PRIMARY KEY(user_id,skill_id));
-    CREATE TABLE IF NOT EXISTS results(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,skill_id INTEGER,score REAL,level INTEGER,created TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS results(id SERIAL PRIMARY KEY,user_id INTEGER,skill_id INTEGER,score DOUBLE PRECISION,level INTEGER,created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS assessments(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         skill_id INTEGER UNIQUE,
         title TEXT,
         description TEXT DEFAULT '',
@@ -180,7 +190,7 @@ def ensure_schema(c):
     );
     CREATE TABLE IF NOT EXISTS progress(user_id INTEGER,course_id INTEGER,status TEXT DEFAULT 'Not Started',updated TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,course_id));
     CREATE TABLE IF NOT EXISTS career_alternate_titles(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         career_id INTEGER NOT NULL,
         title TEXT NOT NULL,
         short_title TEXT DEFAULT '',
@@ -188,7 +198,7 @@ def ensure_schema(c):
         UNIQUE(career_id, title)
     );
     CREATE TABLE IF NOT EXISTS career_software_skills(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         career_id INTEGER NOT NULL,
         example TEXT NOT NULL,
         category TEXT DEFAULT '',
@@ -197,7 +207,7 @@ def ensure_schema(c):
         UNIQUE(career_id, example)
     );
     CREATE TABLE IF NOT EXISTS data_sources(
-        id INTEGER PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         source TEXT,
         version TEXT,
         imported_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -205,7 +215,7 @@ def ensure_schema(c):
     );
     ''')
 
-    career_cols = {r[1] for r in c.execute('PRAGMA table_info(careers)').fetchall()}
+    career_cols = _table_columns(c, 'careers')
     if 'onet_code' not in career_cols:
         c.execute('ALTER TABLE careers ADD COLUMN onet_code TEXT')
     if 'category' not in career_cols:
@@ -219,15 +229,15 @@ def ensure_schema(c):
     if 'is_active' not in career_cols:
         c.execute('ALTER TABLE careers ADD COLUMN is_active INTEGER DEFAULT 1')
 
-    cs_cols = {r[1] for r in c.execute('PRAGMA table_info(career_skills)').fetchall()}
+    cs_cols = _table_columns(c, 'career_skills')
     if 'importance' not in cs_cols:
-        c.execute('ALTER TABLE career_skills ADD COLUMN importance REAL')
+        c.execute('ALTER TABLE career_skills ADD COLUMN importance DOUBLE PRECISION')
     if 'onet_level' not in cs_cols:
-        c.execute('ALTER TABLE career_skills ADD COLUMN onet_level REAL')
+        c.execute('ALTER TABLE career_skills ADD COLUMN onet_level DOUBLE PRECISION')
     if 'source' not in cs_cols:
         c.execute("ALTER TABLE career_skills ADD COLUMN source TEXT DEFAULT 'app'")
 
-    q_cols = {r[1] for r in c.execute('PRAGMA table_info(questions)').fetchall()}
+    q_cols = _table_columns(c, 'questions')
     if 'explanation' not in q_cols:
         c.execute("ALTER TABLE questions ADD COLUMN explanation TEXT DEFAULT ''")
     if 'difficulty_level' not in q_cols:
@@ -237,7 +247,7 @@ def ensure_schema(c):
     if 'is_active' not in q_cols:
         c.execute('ALTER TABLE questions ADD COLUMN is_active INTEGER DEFAULT 1')
 
-    res_cols = {r[1] for r in c.execute('PRAGMA table_info(results)').fetchall()}
+    res_cols = _table_columns(c, 'results')
     if 'assessment_id' not in res_cols:
         c.execute('ALTER TABLE results ADD COLUMN assessment_id INTEGER')
     if 'correct_count' not in res_cols:
@@ -306,8 +316,7 @@ def main():
     task_file = next((x for x in folder.glob('*') if norm(x.stem) in {'taskstatements', 'tasks'}), None)
     edu_file = next((x for x in folder.glob('*') if norm(x.stem) in {'education', 'educationtrainingandexperience'}), None)
 
-    c = sqlite3.connect(DB)
-    c.execute('PRAGMA foreign_keys=ON')
+    c = get_connection()
     ensure_schema(c)
 
     # Pre-aggregate official O*NET responsibilities (Core tasks first, max 8 per occupation)
@@ -381,10 +390,11 @@ def main():
                 '''
                 INSERT INTO careers(name, description, onet_code, category, source, education_level, responsibilities, is_active)
                 VALUES(?,?,?,?,?,?,?,1)
+                RETURNING id
                 ''',
                 (title, desc, code, category, 'onet', edu, resp),
             )
-            cid = cur.lastrowid
+            cid = cur.fetchone()[0]
         occ_map[code] = cid
 
     # 2. Aggregate O*NET Importance (IM, 1-5) and Level (LV, 0-7) per (code, skill)

@@ -1,21 +1,260 @@
 {% extends 'base.html' %}
 {% block title %}Learning Roadmap — CareerPath{% endblock %}
 
+{% block head_extra %}
+<style>
+  .cp-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.28rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .cp-view-btn {
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 0.84rem;
+    font-weight: 500;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    cursor: pointer;
+  }
+  .cp-view-btn:hover {
+    color: #fff;
+  }
+  .cp-view-btn.is-active {
+    background: #2f43a8;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(47, 67, 168, 0.35);
+  }
+  .cp-current-view-pill {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+  }
+
+  /* Winding Road Infographic */
+  .cp-road-shell {
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 1.5rem 1rem 2rem;
+    border-radius: 20px;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.09), transparent 28%),
+      radial-gradient(circle at 88% 80%, rgba(251, 113, 133, 0.08), transparent 30%),
+      rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .cp-road-stage {
+    position: relative;
+    margin: 0 auto;
+    min-height: 460px;
+  }
+  .cp-road-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .cp-road-node {
+    position: absolute;
+    width: 248px;
+    transform: translateX(-50%);
+    z-index: 2;
+  }
+  .cp-road-pin {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: #fff;
+    margin: 0 auto;
+    position: relative;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 0 5px rgba(15, 18, 25, 0.92);
+  }
+  .cp-road-pin-step {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    font-size: 0.68rem;
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 600;
+    background: #0f1219;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    padding: 0.08rem 0.38rem;
+    line-height: 1.2;
+  }
+  .cp-pin-completed { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .cp-pin-progress { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+  .cp-pin-pending { background: linear-gradient(135deg, #e11d48, #fb7185); }
+  .cp-pin-locked { background: linear-gradient(135deg, #334155, #475569); color: rgba(255, 255, 255, 0.65); }
+
+  .cp-road-node.is-locked .cp-road-card {
+    opacity: 0.62;
+    border-style: dashed;
+  }
+
+  .cp-road-car {
+    position: absolute;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    box-shadow: 0 0 0 4px rgba(15, 18, 25, 0.92), 0 8px 20px rgba(34, 197, 94, 0.45);
+    pointer-events: none;
+  }
+  .cp-road-car-label {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    font-family: 'Roboto Mono', monospace;
+    white-space: nowrap;
+    background: rgba(15, 18, 25, 0.92);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    border-radius: 999px;
+    padding: 0.05rem 0.4rem;
+  }
+
+  .cp-road-card {
+    background: rgba(17, 20, 28, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+  }
+  .cp-road-card-title {
+    font-size: 0.93rem;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+    margin-bottom: 0.35rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Mobile vertical winding fallback */
+  @media (max-width: 991.98px) {
+    .cp-road-stage {
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0;
+      padding-left: 2.5rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+    .cp-road-stage::before {
+      content: "";
+      position: absolute;
+      left: 1.25rem;
+      top: 0.5rem;
+      bottom: 0.5rem;
+      width: 14px;
+      border-radius: 999px;
+      background: #28357a;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+    .cp-road-stage::after {
+      content: "";
+      position: absolute;
+      left: calc(1.25rem + 6px);
+      top: 1rem;
+      bottom: 1rem;
+      width: 2px;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.8) 0 8px,
+        transparent 8px 16px
+      );
+    }
+    .cp-road-svg {
+      display: none;
+    }
+    .cp-road-node {
+      position: relative;
+      left: auto !important;
+      top: auto !important;
+      width: 100%;
+      transform: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+    }
+    .cp-road-pin {
+      margin: 0.35rem 0 0 -2.15rem;
+      width: 44px;
+      height: 44px;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+    .cp-road-card {
+      flex: 1;
+    }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4 py-lg-5">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+  <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end mb-4 gap-3">
     <div>
       <span class="cp-eyebrow mb-2">Step 4 · Personalised Learning Path</span>
       <h1 class="h2 mb-1">Learning Roadmap · {{ ca.name }}</h1>
       <p class="text-muted mb-0">Courses matched to your weak or missing skills using TF-IDF and cosine similarity.</p>
     </div>
-    <a class="btn btn-cp-outline" href="{{ url_for('results') }}"><i class="bi bi-arrow-left me-1"></i>Back to Skill Gaps</a>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if recs %}
+        <span class="cp-current-view-pill" id="cpCurrentViewLabel">
+          <i class="bi bi-eye me-1"></i>Current view: <strong class="text-white">Road Map</strong>
+        </span>
+        <div class="cp-view-switcher" role="group" aria-label="Switch roadmap view">
+          <button type="button" class="cp-view-btn is-active" data-roadmap-view="map" aria-pressed="true">
+            <i class="bi bi-signpost-2"></i>Road Map
+          </button>
+          <button type="button" class="cp-view-btn" data-roadmap-view="grid" aria-pressed="false">
+            <i class="bi bi-grid-3x3-gap"></i>Grid View
+          </button>
+        </div>
+      {% endif %}
+      <a class="btn btn-cp-outline" href="{{ url_for('results') }}"><i class="bi bi-arrow-left me-1"></i>Back to Skill Gaps</a>
+    </div>
   </div>
 
   {% if recs %}
     {% set completed_cnt = recs|selectattr('status', 'equalto', 'Completed')|list|length %}
     {% set in_prog_cnt = recs|selectattr('status', 'equalto', 'In Progress')|list|length %}
     {% set pct = ((completed_cnt / recs|length) * 100)|round|int %}
+
     <div class="cp-card p-4 mb-4">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
         <div class="fw-bold">Overall Roadmap Completion</div>
@@ -23,18 +262,125 @@
           <strong>{{ completed_cnt }}</strong> completed · <strong>{{ in_prog_cnt }}</strong> in progress · <strong>{{ recs|length }}</strong> total courses ({{ pct }}%)
         </div>
       </div>
-      <div class="cp-progress">
+      <div class="cp-progress" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
         <div class="cp-progress-bar" style="width: {{ pct }}%;"></div>
       </div>
     </div>
 
-    <div class="row g-4">
+    {# View 1: Winding Road Infographic View #}
+    <div id="cpRoadmapInfographicView" class="cp-road-shell">
+      <div class="cp-road-stage" id="cpRoadStage" data-node-count="{{ recs|length }}">
+        <svg class="cp-road-svg" id="cpRoadSvg" aria-hidden="true"></svg>
+        <div class="cp-road-car d-none d-lg-flex" id="cpRoadCar" title="Your current position on the roadmap">
+          <i class="bi bi-car-front-fill"></i>
+          <span class="cp-road-car-label" id="cpRoadCarLabel">Start</span>
+        </div>
+
+        {% for r in recs %}
+          {% set is_locked = not r.unlocked %}
+          {% set pin_cls = 'cp-pin-locked' if is_locked else ('cp-pin-completed' if r.status == 'Completed' else ('cp-pin-progress' if r.status == 'In Progress' else 'cp-pin-pending')) %}
+          {% set pin_icon = 'bi-lock-fill' if is_locked else ('bi-check-lg' if r.status == 'Completed' else ('bi-lightning-charge-fill' if r.status == 'In Progress' else ('bi-bullseye' if loop.last else 'bi-compass'))) %}
+          <div class="cp-road-node {{ 'is-locked' if is_locked else '' }}" data-road-index="{{ loop.index0 }}" data-status="{{ r.status }}" data-unlocked="{{ 'true' if r.unlocked else 'false' }}">
+            {% if loop.index0 % 2 == 0 %}
+              <div class="cp-road-card mb-3">
+                <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+                  <span class="cp-skill-pill">{{ r.skill }} · {{ r.level }}</span>
+                  {% if is_locked %}
+                    <span class="badge text-bg-dark border border-secondary"><i class="bi bi-lock-fill me-1"></i>Locked</span>
+                  {% else %}
+                    <span class="badge {% if r.status == 'Completed' %}text-bg-success{% elif r.status == 'In Progress' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ r.status }}</span>
+                  {% endif %}
+                </div>
+                <div class="cp-road-card-title" title="{{ r.title }}">{{ r.title }}</div>
+                <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                  <span>{{ r.platform }}</span>
+                  {% if is_locked %}
+                    <span class="text-muted"><i class="bi bi-lock me-1"></i>Locked</span>
+                  {% else %}
+                    <a class="text-decoration-none fw-semibold" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">
+                      Open <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                  {% endif %}
+                </div>
+                {% if is_locked %}
+                  <div class="small text-muted border-top pt-2">
+                    <i class="bi bi-info-circle me-1"></i>Complete Step {{ '%02d'|format(loop.index - 1) }} to unlock
+                  </div>
+                {% else %}
+                  <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-1">
+                    <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
+                      <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
+                      <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                      <option {% if r.status == 'Completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                    <button class="btn btn-cp-teal btn-sm px-2" type="submit">Save</button>
+                  </form>
+                {% endif %}
+              </div>
+              <div class="cp-road-pin {{ pin_cls }}">
+                <i class="bi {{ pin_icon }}"></i>
+                <span class="cp-road-pin-step">{{ '%02d'|format(loop.index) }}</span>
+              </div>
+            {% else %}
+              <div class="cp-road-pin {{ pin_cls }} mb-3">
+                <i class="bi {{ pin_icon }}"></i>
+                <span class="cp-road-pin-step">{{ '%02d'|format(loop.index) }}</span>
+              </div>
+              <div class="cp-road-card">
+                <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+                  <span class="cp-skill-pill">{{ r.skill }} · {{ r.level }}</span>
+                  {% if is_locked %}
+                    <span class="badge text-bg-dark border border-secondary"><i class="bi bi-lock-fill me-1"></i>Locked</span>
+                  {% else %}
+                    <span class="badge {% if r.status == 'Completed' %}text-bg-success{% elif r.status == 'In Progress' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ r.status }}</span>
+                  {% endif %}
+                </div>
+                <div class="cp-road-card-title" title="{{ r.title }}">{{ r.title }}</div>
+                <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                  <span>{{ r.platform }}</span>
+                  {% if is_locked %}
+                    <span class="text-muted"><i class="bi bi-lock me-1"></i>Locked</span>
+                  {% else %}
+                    <a class="text-decoration-none fw-semibold" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">
+                      Open <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                  {% endif %}
+                </div>
+                {% if is_locked %}
+                  <div class="small text-muted border-top pt-2">
+                    <i class="bi bi-info-circle me-1"></i>Complete Step {{ '%02d'|format(loop.index - 1) }} to unlock
+                  </div>
+                {% else %}
+                  <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-1">
+                    <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
+                      <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
+                      <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                      <option {% if r.status == 'Completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                    <button class="btn btn-cp-teal btn-sm px-2" type="submit">Save</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# View 2: Grid View #}
+    <div id="cpRoadmapGridView" class="row g-4 d-none">
       {% for r in recs %}
+        {% set is_locked = not r.unlocked %}
         <div class="col-md-6">
-          <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column">
+          <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column {{ 'opacity-75' if is_locked else '' }}">
             <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-              <span class="cp-skill-pill">{{ r.skill }}</span>
-              <span class="cp-skill-pill">{{ r.level }}</span>
+              <span class="cp-skill-pill">{{ '%02d'|format(loop.index) }} · {{ r.skill }}</span>
+              <div class="d-flex align-items-center gap-2">
+                <span class="cp-skill-pill">{{ r.level }}</span>
+                {% if is_locked %}
+                  <span class="badge text-bg-dark border border-secondary"><i class="bi bi-lock-fill me-1"></i>Locked</span>
+                {% endif %}
+              </div>
             </div>
 
             <h4 class="h5 mb-2">{{ r.title }}</h4>
@@ -46,23 +392,167 @@
             </div>
 
             <div class="mb-3">
-              <a class="btn btn-cp-outline btn-sm" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">
-                Open Course <i class="bi bi-box-arrow-up-right ms-1"></i>
-              </a>
+              {% if is_locked %}
+                <button class="btn btn-cp-outline btn-sm" type="button" disabled>
+                  <i class="bi bi-lock-fill me-1"></i>Complete Step {{ '%02d'|format(loop.index - 1) }} to Unlock
+                </button>
+              {% else %}
+                <a class="btn btn-cp-outline btn-sm" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">
+                  Open Course <i class="bi bi-box-arrow-up-right ms-1"></i>
+                </a>
+              {% endif %}
             </div>
 
-            <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-2 pt-3 border-top">
-              <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
-                <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
-                <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
-                <option {% if r.status == 'Completed' %}selected{% endif %}>Completed</option>
-              </select>
-              <button class="btn btn-cp-teal btn-sm px-3" type="submit">Update</button>
-            </form>
+            {% if is_locked %}
+              <div class="small text-muted pt-3 border-top">
+                <i class="bi bi-lock me-1"></i>Locked until previous step is completed.
+              </div>
+            {% else %}
+              <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-2 pt-3 border-top">
+                <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
+                  <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
+                  <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                  <option {% if r.status == 'Completed' %}selected{% endif %}>Completed</option>
+                </select>
+                <button class="btn btn-cp-teal btn-sm px-3" type="submit">Update</button>
+              </form>
+            {% endif %}
           </div>
         </div>
       {% endfor %}
     </div>
+
+    <script>
+      (function () {
+        var mapView = document.getElementById('cpRoadmapInfographicView');
+        var gridView = document.getElementById('cpRoadmapGridView');
+        var viewLabel = document.getElementById('cpCurrentViewLabel');
+        var viewButtons = Array.prototype.slice.call(document.querySelectorAll('[data-roadmap-view]'));
+        var stage = document.getElementById('cpRoadStage');
+        var svg = document.getElementById('cpRoadSvg');
+        var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-road-index]'));
+
+        function layoutWindingRoad() {
+          if (!stage || !svg || !nodes.length || window.innerWidth < 992) {
+            return;
+          }
+          var stepW = 285;
+          var startX = 165;
+          var stageW = Math.max(stage.parentElement.clientWidth - 32, startX * 2 + (nodes.length - 1) * stepW);
+          var stageH = 510;
+          var roadYTop = 215;
+          var roadYBot = 315;
+
+          stage.style.width = stageW + 'px';
+          stage.style.height = stageH + 'px';
+          svg.setAttribute('viewBox', '0 0 ' + stageW + ' ' + stageH);
+
+          var points = nodes.map(function (_, i) {
+            var x = nodes.length === 1 ? stageW / 2 : startX + i * stepW;
+            var y = i % 2 === 0 ? roadYBot : roadYTop;
+            return { x: x, y: y };
+          });
+
+          var pathD = 'M 30 ' + points[0].y + ' L ' + points[0].x + ' ' + points[0].y;
+          for (var i = 1; i < points.length; i++) {
+            var p0 = points[i - 1];
+            var p1 = points[i];
+            var midX = (p0.x + p1.x) / 2;
+            pathD += ' C ' + midX + ' ' + p0.y + ', ' + midX + ' ' + p1.y + ', ' + p1.x + ' ' + p1.y;
+          }
+          var lastP = points[points.length - 1];
+          pathD += ' L ' + (stageW - 30) + ' ' + lastP.y;
+
+          var html = '';
+          html += '<path d="' + pathD + '" fill="none" stroke="rgba(40,53,122,0.35)" stroke-width="44" stroke-linecap="round"/>';
+          html += '<path d="' + pathD + '" fill="none" stroke="#28357a" stroke-width="30" stroke-linecap="round"/>';
+
+          var lastCompletedIdx = -1;
+          for (var k = 0; k < nodes.length; k++) {
+            if (nodes[k].getAttribute('data-status') === 'Completed') {
+              lastCompletedIdx = k;
+            } else {
+              break;
+            }
+          }
+
+          if (lastCompletedIdx >= 0) {
+            var compD = 'M 30 ' + points[0].y + ' L ' + points[0].x + ' ' + points[0].y;
+            for (var cIdx = 1; cIdx <= lastCompletedIdx; cIdx++) {
+              var cp0 = points[cIdx - 1];
+              var cp1 = points[cIdx];
+              var cMidX = (cp0.x + cp1.x) / 2;
+              compD += ' C ' + cMidX + ' ' + cp0.y + ', ' + cMidX + ' ' + cp1.y + ', ' + cp1.x + ' ' + cp1.y;
+            }
+            html += '<path d="' + compD + '" fill="none" stroke="#16a34a" stroke-width="30" stroke-linecap="round"/>';
+          }
+
+          html += '<path d="' + pathD + '" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="2.5" stroke-dasharray="11 11" stroke-linecap="round"/>';
+
+          var car = document.getElementById('cpRoadCar');
+          var carLabel = document.getElementById('cpRoadCarLabel');
+          if (car) {
+            var carX = lastCompletedIdx >= 0 ? points[lastCompletedIdx].x : 58;
+            var carY = lastCompletedIdx >= 0 ? points[lastCompletedIdx].y : points[0].y;
+            car.style.left = carX + 'px';
+            car.style.top = carY + 'px';
+            if (carLabel) {
+              carLabel.textContent = lastCompletedIdx >= 0 ? ('Step ' + String(lastCompletedIdx + 1).padStart(2, '0') + ' Done') : 'Start';
+            }
+          }
+
+          nodes.forEach(function (node, i) {
+            var p = points[i];
+            var status = node.getAttribute('data-status');
+            var unlocked = node.getAttribute('data-unlocked') === 'true';
+            var color = !unlocked ? '#475569' : (status === 'Completed' ? '#22c55e' : (status === 'In Progress' ? '#38bdf8' : '#fb7185'));
+            var isTopCard = i % 2 === 0;
+            var pinOffset = isTopCard ? -68 : 68;
+            var pinY = p.y + pinOffset;
+
+            html += '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + p.x + '" y2="' + pinY + '" stroke="' + color + '" stroke-width="3"/>';
+            html += '<circle cx="' + p.x + '" cy="' + p.y + '" r="6" fill="' + color + '" stroke="#0f1219" stroke-width="2"/>';
+
+            node.style.left = p.x + 'px';
+            if (isTopCard) {
+              node.style.top = (pinY - 220) + 'px';
+            } else {
+              node.style.top = (pinY - 27) + 'px';
+            }
+          });
+
+          svg.innerHTML = html;
+        }
+
+        function setView(mode) {
+          var isMap = mode !== 'grid';
+          mapView.classList.toggle('d-none', !isMap);
+          gridView.classList.toggle('d-none', isMap);
+          viewButtons.forEach(function (btn) {
+            var active = btn.getAttribute('data-roadmap-view') === (isMap ? 'map' : 'grid');
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          if (viewLabel) {
+            viewLabel.innerHTML = '<i class="bi bi-eye me-1"></i>Current view: <strong class="text-white">' + (isMap ? 'Road Map' : 'Grid View') + '</strong>';
+          }
+          try { localStorage.setItem('cp_roadmap_view', isMap ? 'map' : 'grid'); } catch (err) {}
+          if (isMap) { layoutWindingRoad(); }
+        }
+
+        viewButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setView(btn.getAttribute('data-roadmap-view'));
+          });
+        });
+
+        window.addEventListener('resize', layoutWindingRoad);
+
+        var saved = 'map';
+        try { saved = localStorage.getItem('cp_roadmap_view') || 'map'; } catch (err) {}
+        setView(saved);
+      })();
+    </script>
   {% else %}
     <div class="cp-card p-5 text-center">
       <div class="cp-icon-box cp-icon-box-teal mx-auto mb-3"><i class="bi bi-check2-circle"></i></div>

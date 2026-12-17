@@ -1,9 +1,10 @@
 from datetime import timedelta
 from functools import wraps
 import math
+import os
 from pathlib import Path
-import sqlite3
 
+from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -11,12 +12,14 @@ from sklearn.metrics.pairwise import cosine_similarity
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from curated_careers import sync_curated_careers
+from db_compat import IntegrityError, get_connection
 from import_onet import CATEGORIES, EDUCATION_LEVEL_ORDER, classify_category, ensure_schema
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / 'career_learning.db'
+load_dotenv(ROOT / '.env')
+ARCHIVE_DB = ROOT / 'backups' / 'career_learning.db'
 app = Flask(__name__)
-app.secret_key = 'replace-this-secret-key-before-deployment'
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'replace-this-secret-key-before-deployment')
 app.permanent_session_lifetime = timedelta(days=14)
 
 SKILL_QUERY_HINTS = {
@@ -51,10 +54,7 @@ SKILL_QUERY_HINTS = {
 
 
 def db():
-    c = sqlite3.connect(DB)
-    c.row_factory = sqlite3.Row
-    c.execute('PRAGMA foreign_keys=ON')
-    return c
+    return get_connection()
 
 
 def init():
@@ -120,7 +120,7 @@ def level(score):
 
 def career_for(c, u):
     return c.execute(
-        'SELECT ca.* FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=? ORDER BY sc.rowid DESC LIMIT 1',
+        'SELECT ca.* FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=? ORDER BY sc.id DESC LIMIT 1',
         (u,),
     ).fetchone()
 
@@ -143,11 +143,22 @@ def compute_skill_gaps(c, user_id, career_id):
         ''',
         (career_id,),
     ).fetchall()
+    selected_ids = {
+        r['skill_id']
+        for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (user_id,)).fetchall()
+    }
+    latest_by_skill = {
+        r['skill_id']: r
+        for r in c.execute(
+            'SELECT DISTINCT ON (skill_id) * FROM results WHERE user_id=? ORDER BY skill_id, id DESC',
+            (user_id,),
+        ).fetchall()
+    }
     rows = []
     counts = {'met': 0, 'weak': 0, 'missing': 0, 'pending': 0}
     for x in req:
-        selected = c.execute('SELECT 1 FROM student_skills WHERE user_id=? AND skill_id=?', (user_id, x['id'])).fetchone()
-        r = latest(c, user_id, x['id'])
+        selected = x['id'] in selected_ids
+        r = latest_by_skill.get(x['id'])
         if not selected:
             ass, gap, status = 0, x['required'], 'Missing'
             counts['missing'] += 1
@@ -347,6 +358,8 @@ def recommend_courses_for_skills(c, skill_names, career_title='', limit=6):
 
 @app.route('/')
 def home():
+    if session.get('uid'):
+        return redirect(url_for('admin' if session.get('role') == 'admin' else 'dash'))
     c = db()
     total_careers = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
     total_alt_titles = c.execute('SELECT COUNT(*) FROM career_alternate_titles').fetchone()[0]
@@ -514,6 +527,8 @@ def select_career(cid):
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    if session.get('uid'):
+        return redirect(url_for('admin' if session.get('role') == 'admin' else 'dash'))
     form_name = ''
     form_email = ''
     if request.method == 'POST':
@@ -533,7 +548,7 @@ def register():
                 c.commit()
                 flash('Account created. Please log in.', 'success')
                 return redirect(url_for('student_login'))
-            except sqlite3.IntegrityError:
+            except IntegrityError:
                 flash('Email already registered.', 'warning')
             finally:
                 c.close()
@@ -542,6 +557,8 @@ def register():
 
 def _handle_login(expected_role):
     """Shared authentication handler validating credentials and expected portal role."""
+    if session.get('uid'):
+        return redirect(url_for('admin' if session.get('role') == 'admin' else 'dash'))
     if request.method == 'POST':
         c = db()
         u = c.execute('SELECT * FROM users WHERE email=?', (request.form.get('email', '').strip().lower(),)).fetchone()
@@ -757,18 +774,29 @@ def test(sid):
         flash('You can only assess selected skills.', 'danger')
         return redirect(url_for('assess'))
 
-    qs = c.execute('''
-        SELECT * FROM questions
-        WHERE skill_id=? AND COALESCE(is_active, 1)=1
-        ORDER BY CASE COALESCE(NULLIF(TRIM(difficulty_level), ''), 'Beginner')
-            WHEN 'Beginner' THEN 1
-            WHEN 'Intermediate' THEN 2
-            ELSE 3
-        END, id
-    ''', (sid,)).fetchall()
+    session_key = f'test_qids_{sid}'
+    if request.method == 'POST':
+        qids = session.get(session_key) or []
+        if not qids:
+            c.close()
+            return redirect(url_for('results'))
+        ph = ','.join('?' for _ in qids)
+        qs = c.execute(
+            f'SELECT * FROM questions WHERE skill_id=? AND id IN ({ph})',
+            (sid, *qids),
+        ).fetchall()
+    else:
+        qs = c.execute('''
+            SELECT * FROM questions
+            WHERE skill_id=? AND COALESCE(is_active, 1)=1
+            ORDER BY RANDOM()
+            LIMIT 10
+        ''', (sid,)).fetchall()
+        session[session_key] = [q['id'] for q in qs]
+
     assessment = c.execute('SELECT * FROM assessments WHERE skill_id=?', (sid,)).fetchone()
     if not assessment:
-        cur_a = c.execute(
+        c.execute(
             'INSERT OR IGNORE INTO assessments(skill_id, title, description, is_active) VALUES(?,?,?,1)',
             (sid, f"{allowed['name']} Assessment", f"Skill assessment for {allowed['name']}."),
         )
@@ -793,6 +821,8 @@ def test(sid):
             (session['uid'], sid, assessment['id'] if assessment else None, correct, total, score, lv),
         )
         c.commit()
+        session.pop(session_key, None)
+        session.pop('_flashes', None)
         c.close()
         flash(
             f"{allowed['name']} Assessment complete: {correct}/{total} ({score:.1f}%), assessed proficiency level {lv}/5.",
@@ -820,38 +850,55 @@ def results():
     return render_template('student/results.html', ca=ca, rows=rows, counts=counts, has_onet_ratings=has_onet_ratings)
 
 
-@app.route('/roadmap')
-@logged
-@role('student')
-def roadmap():
-    c = db()
-    u = session['uid']
-    ca = career_for(c, u)
-    if not ca:
-        c.close()
-        flash('Select a career first.', 'warning')
-        return redirect(url_for('setup'))
+_COURSE_LEVEL_ORDER = {
+    'beginner': 1,
+    'basic': 1,
+    'intro': 1,
+    'fundamental': 1,
+    'intermediate': 2,
+    'advanced': 3,
+}
+
+
+def _build_roadmap_recs(c, u, ca):
+    """Build level-ordered (Beginner -> Intermediate -> Advanced) roadmap recommendations with sequential locks."""
     req = c.execute(
         'SELECT s.id,s.name,cs.required,cs.priority FROM career_skills cs JOIN skills s ON s.id=cs.skill_id WHERE cs.career_id=?',
         (ca['id'],),
     ).fetchall()
+    selected_ids = {
+        r['skill_id']
+        for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (u,)).fetchall()
+    }
+    latest_by_skill = {
+        r['skill_id']: r
+        for r in c.execute(
+            'SELECT DISTINCT ON (skill_id) skill_id, level FROM results WHERE user_id=? ORDER BY skill_id, id DESC',
+            (u,),
+        ).fetchall()
+    }
     gaps = []
     for x in req:
-        selected = c.execute('SELECT 1 FROM student_skills WHERE user_id=? AND skill_id=?', (u, x['id'])).fetchone()
-        r = latest(c, u, x['id'])
-        if not selected:
+        r = latest_by_skill.get(x['id'])
+        if x['id'] not in selected_ids:
             gaps.append((x, 0))
         elif r and r['level'] < x['required']:
             gaps.append((x, r['level']))
 
     all_courses = c.execute('SELECT co.*,s.name skill FROM courses co JOIN skills s ON s.id=co.skill_id').fetchall()
+    courses_by_skill = {}
+    for co in all_courses:
+        courses_by_skill.setdefault(co['skill'], []).append(co)
+    progress_map = {
+        r['course_id']: r['status']
+        for r in c.execute('SELECT course_id, status FROM progress WHERE user_id=?', (u,)).fetchall()
+    }
+
     recs = []
     seen_course_ids = set()
+    new_progress_ids = []
     for x, ass in sorted(gaps, key=lambda z: (z[0]['priority'] != 'High', -(z[0]['required'] - z[1]))):
-        courses = c.execute(
-            'SELECT co.*,s.name skill FROM courses co JOIN skills s ON s.id=co.skill_id WHERE s.name=?',
-            (x['name'],),
-        ).fetchall()
+        courses = courses_by_skill.get(x['name'], [])
         min_score = 0.0
         if not courses:
             courses = all_courses
@@ -867,8 +914,9 @@ def roadmap():
             if float(score) < min_score or co['id'] in seen_course_ids:
                 continue
             seen_course_ids.add(co['id'])
-            c.execute('INSERT OR IGNORE INTO progress(user_id,course_id) VALUES(?,?)', (u, co['id']))
-            pr = c.execute('SELECT status FROM progress WHERE user_id=? AND course_id=?', (u, co['id'])).fetchone()
+            if co['id'] not in progress_map:
+                new_progress_ids.append((u, co['id']))
+                progress_map[co['id']] = 'Not Started'
             recs.append(
                 dict(
                     id=co['id'],
@@ -879,9 +927,34 @@ def roadmap():
                     url=co['url'],
                     skill=x['name'],
                     score=round(float(score), 3),
-                    status=pr['status'],
+                    status=progress_map[co['id']],
                 )
             )
+
+    if new_progress_ids:
+        values_sql = ', '.join(['(?,?)'] * len(new_progress_ids))
+        flat = [v for pair in new_progress_ids for v in pair]
+        c.execute(f'INSERT INTO progress(user_id,course_id) VALUES {values_sql} ON CONFLICT DO NOTHING', flat)
+
+    recs.sort(key=lambda r: (_COURSE_LEVEL_ORDER.get((r['level'] or '').strip().lower(), 2), -r['score'], r['id']))
+    for idx, item in enumerate(recs):
+        item['step_num'] = idx + 1
+        item['unlocked'] = idx == 0 or recs[idx - 1]['status'] == 'Completed'
+    return recs
+
+
+@app.route('/roadmap')
+@logged
+@role('student')
+def roadmap():
+    c = db()
+    u = session['uid']
+    ca = career_for(c, u)
+    if not ca:
+        c.close()
+        flash('Select a career first.', 'warning')
+        return redirect(url_for('setup'))
+    recs = _build_roadmap_recs(c, u, ca)
     c.commit()
     c.close()
     return render_template('student/roadmap.html', ca=ca, recs=recs)
@@ -894,15 +967,26 @@ def progress(cid):
     st = request.form.get('status')
     if st not in ['Not Started', 'In Progress', 'Completed']:
         flash('Invalid status.', 'danger')
-    else:
-        c = db()
-        c.execute(
-            'INSERT INTO progress(user_id,course_id,status) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET status=excluded.status,updated=CURRENT_TIMESTAMP',
-            (session['uid'], cid, st),
-        )
-        c.commit()
-        c.close()
-        flash('Progress updated.', 'success')
+        return redirect(url_for('roadmap'))
+
+    c = db()
+    u = session['uid']
+    ca = career_for(c, u)
+    if ca:
+        recs = _build_roadmap_recs(c, u, ca)
+        target = next((r for r in recs if r['id'] == cid), None)
+        if target and not target['unlocked']:
+            c.close()
+            flash(f"Complete Step {target['step_num'] - 1:02d} first to unlock this course.", 'warning')
+            return redirect(url_for('roadmap'))
+
+    c.execute(
+        'INSERT INTO progress(user_id,course_id,status) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET status=excluded.status,updated=CURRENT_TIMESTAMP',
+        (u, cid, st),
+    )
+    c.commit()
+    c.close()
+    flash('Progress updated.', 'success')
     return redirect(url_for('roadmap'))
 
 
@@ -1005,7 +1089,7 @@ def admin():
 
     users = c.execute('''
         SELECT u.id, u.name, u.email,
-               (SELECT ca.name FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=u.id ORDER BY sc.rowid DESC LIMIT 1) AS career_name,
+               (SELECT ca.name FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=u.id ORDER BY sc.id DESC LIMIT 1) AS career_name,
                (SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) AS assessment_cnt
         FROM users u
         WHERE u.role='student'
@@ -1195,10 +1279,10 @@ def add_career():
         category = request.form.get('category', '').strip() or classify_category(onet_code or '', name)
         is_active = 1 if request.form.get('is_active') else 0
         cur = c.execute(
-            'INSERT INTO careers(name,description,onet_code,category,source,education_level,responsibilities,is_active) VALUES(?,?,?,?,?,?,?,?)',
+            'INSERT INTO careers(name,description,onet_code,category,source,education_level,responsibilities,is_active) VALUES(?,?,?,?,?,?,?,?) RETURNING id',
             (name, desc, onet_code, category, 'admin', edu, resp, is_active),
         )
-        cid = cur.lastrowid
+        cid = cur.fetchone()[0]
         _save_career_alt_titles(c, cid, request.form.get('alt_titles', ''))
         for s in skills:
             if request.form.get(f's{s["id"]}'):
@@ -1351,7 +1435,7 @@ def add_question():
             c.close()
             flash('Question added to bank.', 'success')
             return redirect(url_for('admin', tab='questions', q_skill=sid))
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             c.rollback()
             c.close()
             flash('A question with that exact text already exists for the selected skill.', 'danger')
@@ -1391,7 +1475,7 @@ def edit_question(qid):
             c.close()
             flash('Question updated.', 'success')
             return redirect(url_for('admin', tab='questions', q_skill=sid))
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             c.rollback()
             c.close()
             flash('Another question with that exact text already exists for the selected skill.', 'danger')

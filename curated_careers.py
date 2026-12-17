@@ -599,6 +599,7 @@ def sync_curated_careers(c):
                 '''
                 INSERT INTO careers(name, description, onet_code, category, source, education_level, responsibilities, is_active)
                 VALUES(?,?,?,?,?,?,?,1)
+                RETURNING id
                 ''',
                 (
                     item['name'],
@@ -610,7 +611,7 @@ def sync_curated_careers(c):
                     item['responsibilities'],
                 ),
             )
-            cid = cur.lastrowid
+            cid = cur.fetchone()[0]
             created += 1
 
         for alt in item.get('alt_titles', []):

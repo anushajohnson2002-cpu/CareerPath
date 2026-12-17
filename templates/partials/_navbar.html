@@ -1,152 +1,197 @@
-{% macro pill_navbar(nav_class='cp-navbar') %}
-<nav class="navbar navbar-expand-lg {{ nav_class }} cp-pill-navbar">
-  <div class="container">
-    <div class="cp-pill-shell">
-      <a class="cp-pill-brand" href="{{ url_for('home') }}">
-        <svg class="cp-pill-mark" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M5 20V14M9.5 22V8M14 19V11M18.5 23V6M23 18V12" stroke="#141517" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <span class="cp-pill-wordmark">CareerPath</span>
+{% macro pill_submenu_items(rows) %}
+<ul class="cp-pill-submenu__list">
+  {% for r in rows %}
+    <li>
+      <a href="{{ r.href }}" class="cp-pill-submenu__link" {% if r.active %}aria-current="page"{% endif %}>
+        {{ r.label }}
       </a>
+    </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
 
-      <button class="cp-pill-mobile-toggle d-lg-none" type="button" data-pill-mobile-toggle aria-expanded="false" aria-controls="cpPillNavLinks" aria-label="Toggle navigation">
-        <i class="bi bi-list"></i>
+{% macro pill_navbar(nav_class='cp-navbar') %}
+{% if session.get('uid') %}
+  {% set brand_href = url_for('admin') if session.get('role') == 'admin' else url_for('dash') %}
+{% else %}
+  {% set brand_href = url_for('home') %}
+{% endif %}
+
+{% if session.get('uid') %}
+  {% if session.get('role') == 'admin' %}
+    {% set nav_items = [
+      {'label': 'Admin Console', 'href': url_for('admin'), 'active': request.endpoint == 'admin'},
+      {'label': 'Manage', 'submenu': 'manage', 'active': request.endpoint in ['add_career', 'edit_career', 'add_question', 'edit_question', 'add_course']},
+      {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
+      {'label': session.get('name', 'Admin').split()[0], 'submenu': 'admin-account', 'active': false}
+    ] %}
+    {% set submenus = {
+      'manage': [
+        {'label': 'Admin Dashboard', 'href': url_for('admin'), 'active': request.endpoint == 'admin'},
+        {'label': 'Add Career', 'href': url_for('add_career'), 'active': request.endpoint == 'add_career'},
+        {'label': 'Add Question', 'href': url_for('add_question'), 'active': request.endpoint == 'add_question'},
+        {'label': 'Add Course', 'href': url_for('add_course'), 'active': request.endpoint == 'add_course'}
+      ],
+      'admin-account': [
+        {'label': session.get('name', 'Administrator'), 'href': url_for('admin'), 'active': false},
+        {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
+      ]
+    } %}
+  {% else %}
+    {% set nav_items = [
+      {'label': 'Dashboard', 'href': url_for('dash'), 'active': request.endpoint == 'dash'},
+      {'label': 'My Learning', 'submenu': 'learning', 'active': request.endpoint in ['setup', 'assess', 'test', 'results', 'roadmap']},
+      {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
+      {'label': session.get('name', 'Student').split()[0], 'submenu': 'account', 'active': false}
+    ] %}
+    {% set submenus = {
+      'learning': [
+        {'label': 'Goal & Skills', 'href': url_for('setup'), 'active': request.endpoint == 'setup'},
+        {'label': 'Skill Tests', 'href': url_for('assess'), 'active': request.endpoint in ['assess', 'test']},
+        {'label': 'Gap Report', 'href': url_for('results'), 'active': request.endpoint == 'results'},
+        {'label': 'My Roadmap', 'href': url_for('roadmap'), 'active': request.endpoint == 'roadmap'}
+      ],
+      'account': [
+        {'label': session.get('name', 'Student'), 'href': url_for('dash'), 'active': false},
+        {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
+      ]
+    } %}
+  {% endif %}
+{% else %}
+  {% set nav_items = [
+    {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
+    {'label': 'Features', 'submenu': 'platform', 'active': false},
+    {'label': 'Sign In', 'submenu': 'signin', 'active': request.endpoint in ['student_login', 'admin_login']},
+    {'label': 'Get Started', 'href': url_for('register'), 'active': request.endpoint == 'register'}
+  ] %}
+  {% set submenus = {
+    'platform': [
+      {'label': 'Browse Careers', 'href': url_for('careers_directory'), 'active': request.endpoint == 'careers_directory'},
+      {'label': 'Your Journey', 'href': url_for('home') ~ '#how-it-works', 'active': false},
+      {'label': 'Course Library', 'href': url_for('home') ~ '#learning-resources', 'active': false},
+      {'label': 'Smart Matching', 'href': url_for('home') ~ '#why-careerpath', 'active': false},
+      {'label': 'Popular Roles', 'href': url_for('home') ~ '#directory-preview', 'active': false}
+    ],
+    'signin': [
+      {'label': 'Student Login', 'href': url_for('student_login'), 'active': request.endpoint == 'student_login'},
+      {'label': 'Admin Login', 'href': url_for('admin_login'), 'active': request.endpoint == 'admin_login'},
+      {'label': 'Create Account', 'href': url_for('register'), 'active': request.endpoint == 'register'}
+    ]
+  } %}
+{% endif %}
+
+<header class="{{ nav_class }} cp-pill-nav-host">
+  <div class="container">
+    <nav
+      class="pill-nav"
+      data-pill-nav
+      data-layout="split"
+      data-items="pill"
+      aria-label="Main"
+    >
+      <span class="pill-nav__logo pill-nav__surface">
+        <a href="{{ brand_href }}" class="pill-nav__logo-link" aria-label="CareerPath Home">
+          <span class="pill-nav__mark">
+            <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M5 20V14M9.5 22V8M14 19V11M18.5 23V6M23 18V12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+        </a>
+        <span class="pill-nav__rim"></span>
+      </span>
+
+      <div class="pill-nav__bar pill-nav__surface">
+        <div class="pill-nav__track">
+          <ul class="pill-nav__list">
+            {% for item in nav_items %}
+              <li class="pill-nav__slot">
+                {% if item.submenu %}
+                  <button
+                    type="button"
+                    class="pill-nav__item"
+                    data-submenu="{{ item.submenu }}"
+                    aria-expanded="false"
+                    {% if item.active %}aria-current="page"{% endif %}
+                  >
+                    <span class="pill-nav__fill" aria-hidden="true"></span>
+                    <span class="pill-nav__face">{{ item.label }}</span>
+                    <span class="pill-nav__face-alt" aria-hidden="true">{{ item.label }}</span>
+                  </button>
+                {% else %}
+                  <a
+                    href="{{ item.href }}"
+                    class="pill-nav__item"
+                    {% if item.active %}aria-current="page"{% endif %}
+                  >
+                    <span class="pill-nav__fill" aria-hidden="true"></span>
+                    <span class="pill-nav__face">{{ item.label }}</span>
+                    <span class="pill-nav__face-alt" aria-hidden="true">{{ item.label }}</span>
+                  </a>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          <span class="pill-nav__dot" aria-hidden="true"></span>
+        </div>
+        <span class="pill-nav__rim"></span>
+      </div>
+
+      <button
+        type="button"
+        class="pill-nav__toggle pill-nav__surface"
+        aria-expanded="false"
+        aria-label="Toggle menu"
+        style="display: none;"
+      >
+        <span class="pill-nav__burger" aria-hidden="true">
+          <span class="pill-nav__line pill-nav__line--top"></span>
+          <span class="pill-nav__line pill-nav__line--bottom"></span>
+        </span>
+        <span class="pill-nav__rim"></span>
       </button>
 
-      <div class="cp-pill-links" id="cpPillNavLinks">
-        {% if session.get('uid') %}
-          {% if session.get('role') == 'admin' %}
-            <a class="cp-pill-link {% if request.endpoint in ['careers_directory', 'career_detail'] %}active{% endif %}" href="{{ url_for('careers_directory') }}">Explore</a>
-
-            <div class="cp-pill-dropdown">
-              <button type="button" class="cp-pill-link cp-pill-trigger" aria-expanded="false">Manage</button>
-              <div class="cp-pill-menu">
-                <a class="cp-pill-stack-card" href="{{ url_for('admin') }}">
-                  <span class="cp-pill-thumb cp-thumb-sky"><i class="bi bi-speedometer2"></i></span>
-                  <span>Admin Dashboard</span>
+      <div class="pill-nav__panel pill-nav__surface">
+        <ul class="pill-nav__menu">
+          {% for item in nav_items %}
+            <li>
+              {% if item.submenu %}
+                <button
+                  type="button"
+                  class="pill-nav__row"
+                  data-mobile-submenu-target="{{ item.submenu }}"
+                  aria-expanded="false"
+                >
+                  <span>{{ item.label }}</span>
+                  <i class="bi bi-chevron-down small"></i>
+                </button>
+                <div class="cp-mobile-sub-wrap" data-mobile-submenu-wrap="{{ item.submenu }}">
+                  {{ pill_submenu_items(submenus[item.submenu]) }}
+                </div>
+              {% else %}
+                <a href="{{ item.href }}" class="pill-nav__row" {% if item.active %}aria-current="page"{% endif %}>
+                  <span>{{ item.label }}</span>
                 </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('add_career') }}">
-                  <span class="cp-pill-thumb cp-thumb-sage"><i class="bi bi-briefcase"></i></span>
-                  <span>Add Career</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('add_question') }}">
-                  <span class="cp-pill-thumb cp-thumb-iris"><i class="bi bi-ui-checks-grid"></i></span>
-                  <span>Add Question</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('add_course') }}">
-                  <span class="cp-pill-thumb cp-thumb-orchid"><i class="bi bi-play-btn"></i></span>
-                  <span>Add Course</span>
-                </a>
-              </div>
-            </div>
-
-            <div class="cp-pill-dropdown">
-              <button type="button" class="cp-pill-link cp-pill-trigger" aria-expanded="false">Account</button>
-              <div class="cp-pill-menu">
-                <a class="cp-pill-stack-card" href="{{ url_for('admin') }}">
-                  <span class="cp-pill-thumb cp-thumb-graphite"><i class="bi bi-shield-check"></i></span>
-                  <span>{{ session.get('name', 'Administrator') }}</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('logout') }}">
-                  <span class="cp-pill-thumb cp-thumb-sky"><i class="bi bi-box-arrow-right"></i></span>
-                  <span>Logout</span>
-                </a>
-              </div>
-            </div>
-
-            <a class="cp-pill-link {% if request.endpoint == 'admin' %}active{% endif %}" href="{{ url_for('admin') }}">Admin</a>
-          {% else %}
-            <a class="cp-pill-link {% if request.endpoint in ['careers_directory', 'career_detail'] %}active{% endif %}" href="{{ url_for('careers_directory') }}">Explore</a>
-
-            <div class="cp-pill-dropdown">
-              <button type="button" class="cp-pill-link cp-pill-trigger" aria-expanded="false">Learn</button>
-              <div class="cp-pill-menu">
-                <a class="cp-pill-stack-card" href="{{ url_for('setup') }}">
-                  <span class="cp-pill-thumb cp-thumb-sky"><i class="bi bi-sliders"></i></span>
-                  <span>Career &amp; Skills</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('assess') }}">
-                  <span class="cp-pill-thumb cp-thumb-sage"><i class="bi bi-journal-check"></i></span>
-                  <span>Assessments</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('results') }}">
-                  <span class="cp-pill-thumb cp-thumb-orchid"><i class="bi bi-bar-chart-steps"></i></span>
-                  <span>Skill Gaps</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('roadmap') }}">
-                  <span class="cp-pill-thumb cp-thumb-iris"><i class="bi bi-signpost-split"></i></span>
-                  <span>Learning Roadmap</span>
-                </a>
-              </div>
-            </div>
-
-            <div class="cp-pill-dropdown">
-              <button type="button" class="cp-pill-link cp-pill-trigger" aria-expanded="false">Account</button>
-              <div class="cp-pill-menu">
-                <a class="cp-pill-stack-card" href="{{ url_for('dash') }}">
-                  <span class="cp-pill-thumb cp-thumb-graphite"><i class="bi bi-person"></i></span>
-                  <span>{{ session.get('name', 'Student') }}</span>
-                </a>
-                <a class="cp-pill-stack-card" href="{{ url_for('logout') }}">
-                  <span class="cp-pill-thumb cp-thumb-sky"><i class="bi bi-box-arrow-right"></i></span>
-                  <span>Logout</span>
-                </a>
-              </div>
-            </div>
-
-            <a class="cp-pill-link {% if request.endpoint == 'dash' %}active{% endif %}" href="{{ url_for('dash') }}">Dashboard</a>
-          {% endif %}
-        {% else %}
-          <a class="cp-pill-link {% if request.endpoint in ['careers_directory', 'career_detail'] %}active{% endif %}" href="{{ url_for('careers_directory') }}">Explore</a>
-
-          <div class="cp-pill-dropdown">
-            <button type="button" class="cp-pill-link cp-pill-trigger" aria-expanded="false">Learn</button>
-            <div class="cp-pill-menu">
-              <a class="cp-pill-stack-card" href="{{ url_for('careers_directory') }}">
-                <span class="cp-pill-thumb cp-thumb-sky"><i class="bi bi-compass"></i></span>
-                <span>Explore Careers</span>
-              </a>
-              <a class="cp-pill-stack-card" href="{{ url_for('home') }}#how-it-works">
-                <span class="cp-pill-thumb cp-thumb-sage"><i class="bi bi-diagram-3"></i></span>
-                <span>How It Works</span>
-              </a>
-              <a class="cp-pill-stack-card" href="{{ url_for('home') }}#learning-resources">
-                <span class="cp-pill-thumb cp-thumb-iris"><i class="bi bi-book"></i></span>
-                <span>Learning Resources</span>
-              </a>
-              <a class="cp-pill-stack-card" href="{{ url_for('home') }}#why-careerpath">
-                <span class="cp-pill-thumb cp-thumb-orchid"><i class="bi bi-cpu"></i></span>
-                <span>Methodology</span>
-              </a>
-              <a class="cp-pill-stack-card" href="{{ url_for('home') }}#directory-preview">
-                <span class="cp-pill-thumb cp-thumb-graphite"><i class="bi bi-grid"></i></span>
-                <span>Directory Preview</span>
-              </a>
-            </div>
-          </div>
-
-          <div class="cp-pill-dropdown">
-            <button type="button" class="cp-pill-link cp-pill-trigger" aria-expanded="false">Account</button>
-            <div class="cp-pill-menu">
-              <a class="cp-pill-stack-card" href="{{ url_for('student_login') }}">
-                <span class="cp-pill-thumb cp-thumb-iris"><i class="bi bi-mortarboard"></i></span>
-                <span>Student Login</span>
-              </a>
-              <a class="cp-pill-stack-card" href="{{ url_for('admin_login') }}">
-                <span class="cp-pill-thumb cp-thumb-graphite"><i class="bi bi-shield-lock"></i></span>
-                <span>Admin Login</span>
-              </a>
-              <a class="cp-pill-stack-card" href="{{ url_for('register') }}">
-                <span class="cp-pill-thumb cp-thumb-sage"><i class="bi bi-person-plus"></i></span>
-                <span>Create Account</span>
-              </a>
-            </div>
-          </div>
-
-          <a class="cp-pill-link {% if request.endpoint == 'register' %}active{% endif %}" href="{{ url_for('register') }}">Get Started</a>
-        {% endif %}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <span class="pill-nav__rim"></span>
       </div>
-    </div>
+
+      <div class="pill-nav__measure" aria-hidden="true">
+        <div class="pill-nav__list pill-nav__measure-list">
+          {% for item in nav_items %}
+            <span class="pill-nav__measure-item">{{ item.label }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </nav>
+
+    {% for sub_id, sub_rows in submenus.items() %}
+      <div class="cp-pill-submenu" data-submenu-panel="{{ sub_id }}" aria-label="{{ sub_id }} submenu">
+        {{ pill_submenu_items(sub_rows) }}
+      </div>
+    {% endfor %}
   </div>
-</nav>
+</header>
 {% endmacro %}

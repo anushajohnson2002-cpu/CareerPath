@@ -540,39 +540,5 @@
 {% endblock %}
 
 {% block footer %}
-<footer class="cp-landing-footer">
-  <div class="cp-landing-container">
-    <div class="row g-4 pb-5" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
-      <div class="col-lg-5">
-        <div class="mb-3">{{ brand_logo('light', 'md') }}</div>
-        <p class="small mb-0" style="max-width: 390px;">
-          CareerPath helps learners measure their current skills, uncover career skill gaps, and follow a clear learning roadmap.
-        </p>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="cp-mono-label text-white mb-3">QUICK LINKS</div>
-        <ul class="list-unstyled small d-grid gap-2">
-          <li><a href="{{ url_for('home') }}">Home</a></li>
-          <li><a href="{{ url_for('careers_directory') }}">Explore Careers</a></li>
-          <li><a href="#learning-resources">Learning Resources</a></li>
-          <li><a href="#why-careerpath">Methodology</a></li>
-        </ul>
-      </div>
-      <div class="col-6 col-lg-4">
-        <div class="cp-mono-label text-white mb-3">ACCESS</div>
-        <ul class="list-unstyled small d-grid gap-2">
-          <li><a href="{{ url_for('student_login') }}">Student Login</a></li>
-          <li><a href="{{ url_for('admin_login') }}">Admin Login</a></li>
-          <li><a href="{{ url_for('register') }}">Create Student Account</a></li>
-          <li style="color: var(--color-fog);">Contact: admin@careerpath.local</li>
-        </ul>
-      </div>
-    </div>
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 small gap-2"
-      style="color: var(--color-fog);">
-      <span>&copy; 2026 CareerPath. Career-Based Learning Path and Skill Gap Recommendation System.</span>
-      <span class="cp-mono-label" style="color: var(--color-fog);">SKILL ASSESSMENTS &middot; GAP ANALYSIS &middot; ROADMAPS</span>
-    </div>
-  </div>
-</footer>
+{% include 'partials/_footer.html' %}
 {% endblock %}
