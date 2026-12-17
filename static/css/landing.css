@@ -302,6 +302,16 @@ body.cp-landing .cp-sans-title {
   max-width: 560px;
 }
 
+.cp-hero-sky .cp-subhead {
+  font-family: 'Plus Jakarta Sans', var(--font-sans);
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: #b8b9bc;
+  max-width: 600px;
+}
+
 /* Atmospheric Sky Hero */
 .cp-hero-sky {
   position: relative;
