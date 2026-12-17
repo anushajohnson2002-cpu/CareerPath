@@ -11,3 +11,7 @@ career_learning.db
 .env
 .DS_Store
 Thumbs.db
+
+# Superpowers worktrees & scratch ledger
+.worktrees/
+.superpowers/
