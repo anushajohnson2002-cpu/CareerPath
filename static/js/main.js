@@ -63,4 +63,49 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   }
+
+  // Floating frosted pill navbar dropdowns & mobile drawer
+  const pillDropdowns = document.querySelectorAll('.cp-pill-dropdown');
+  const closeAllDropdowns = (except = null) => {
+    pillDropdowns.forEach((dd) => {
+      if (dd !== except) {
+        dd.classList.remove('is-open');
+        const btn = dd.querySelector('.cp-pill-trigger');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  };
+
+  pillDropdowns.forEach((dd) => {
+    const trigger = dd.querySelector('.cp-pill-trigger');
+    if (!trigger) return;
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !dd.classList.contains('is-open');
+      closeAllDropdowns(dd);
+      dd.classList.toggle('is-open', willOpen);
+      trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.cp-pill-dropdown')) {
+      closeAllDropdowns();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllDropdowns();
+    }
+  });
+
+  const mobileToggle = document.querySelector('[data-pill-mobile-toggle]');
+  const pillLinks = document.getElementById('cpPillNavLinks');
+  if (mobileToggle && pillLinks) {
+    mobileToggle.addEventListener('click', () => {
+      const open = pillLinks.classList.toggle('is-open');
+      mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
 });

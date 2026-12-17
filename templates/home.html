@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'partials/_navbar.html' import pill_navbar %}
 {% block title %}CareerPath — Discover Your Skills. Build Your Future.{% endblock %}
 {% block body_class %}cp-landing{% endblock %}
 
@@ -11,55 +12,7 @@
 {% endblock %}
 
 {% block navbar %}
-<nav class="navbar navbar-expand-lg cp-landing-nav">
-  <div class="cp-landing-container w-100 d-flex flex-wrap align-items-center justify-content-between">
-    <a class="navbar-brand py-0 m-0" href="{{ url_for('home') }}">
-      {{ brand_logo('light', 'md') }}
-    </a>
-    <button class="navbar-toggler shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#cpLandingNav" aria-controls="cpLandingNav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="cpLandingNav">
-      <div class="mx-lg-auto d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
-        {% if session.get('uid') %}
-          {% if session.get('role') == 'admin' %}
-            <a class="cp-nav-ghost" href="{{ url_for('careers_directory') }}">Explore Careers</a>
-            <a class="cp-nav-ghost" href="{{ url_for('add_career') }}">Add Career</a>
-            <a class="cp-nav-ghost" href="{{ url_for('add_question') }}">Add Question</a>
-          {% else %}
-            <a class="cp-nav-ghost" href="{{ url_for('careers_directory') }}">Explore Careers</a>
-            <a class="cp-nav-ghost" href="{{ url_for('assess') }}">Assessments</a>
-            <a class="cp-nav-ghost" href="{{ url_for('roadmap') }}">Roadmap</a>
-          {% endif %}
-        {% else %}
-          <a class="cp-nav-ghost" href="{{ url_for('careers_directory') }}">Explore Careers</a>
-          <a class="cp-nav-ghost" href="#learning-resources">Resources</a>
-          <a class="cp-nav-ghost" href="#why-careerpath">Methodology</a>
-        {% endif %}
-      </div>
-
-      <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
-        {% if session.get('uid') %}
-          <span class="cp-landing-user-pill">
-            <span class="cp-landing-avatar">{{ (session.get('name', 'U')[:1] or 'U')|upper }}</span>
-            <span>{{ session.get('name') }}</span>
-          </span>
-          <a class="cp-btn-cta cp-btn-cta-sm" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
-            {{ 'Admin' if session.get('role') == 'admin' else 'Dashboard' }} <span aria-hidden="true">&rarr;</span>
-          </a>
-          <a class="cp-nav-link-muted" href="{{ url_for('logout') }}">Logout</a>
-        {% else %}
-          <a class="cp-nav-link-muted" href="{{ url_for('student_login') }}">Student Login</a>
-          <a class="cp-nav-link-muted" href="{{ url_for('admin_login') }}">Admin Login</a>
-          <a class="cp-btn-cta cp-btn-cta-sm" href="{{ url_for('register') }}">
-            Get Started <span aria-hidden="true">&rarr;</span>
-          </a>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-</nav>
+{{ pill_navbar('cp-landing-nav') }}
 {% endblock %}
 
 {% block content %}

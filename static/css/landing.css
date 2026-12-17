@@ -68,16 +68,13 @@ body.cp-landing .cp-sans-title {
   padding-inline: 24px;
 }
 
-/* Sticky Glassmorphic Navigation */
-.cp-landing-nav {
-  position: sticky;
-  top: 0;
-  z-index: 1030;
-  background: rgba(15, 16, 17, 0.72);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 14px 0;
+/* Landing navbar delegates to shared .cp-pill-navbar */
+.cp-landing-nav.cp-pill-navbar {
+  background: transparent;
+  border-bottom: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 16px 0 8px;
 }
 
 .cp-landing-nav .navbar-toggler {
