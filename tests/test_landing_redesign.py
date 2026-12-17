@@ -57,3 +57,79 @@ class LandingStylesheetTests(unittest.TestCase):
         self.assertIn('color: var(--color-void)', css)
         # Ensure flat elevation on cards
         self.assertIn('box-shadow: none', css)
+
+
+class LandingTemplateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cp_app.init()
+        cp_app.app.config['TESTING'] = True
+
+    def setUp(self):
+        self.client = cp_app.app.test_client()
+
+    def test_landing_renders_design_system_sections_and_assets(self):
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn('class="cp-landing"', html)
+        self.assertIn('static/css/landing.css', html)
+        self.assertIn('DM+Serif+Display', html)
+        self.assertIn('Roboto+Mono', html)
+        self.assertIn('cp-silver-card', html)
+        self.assertIn('cp-showcase-frame', html)
+        self.assertIn('cp-tile-iris', html)
+        self.assertIn('O*NET 31.1', html)
+
+        css_resp = self.client.get('/static/css/landing.css')
+        try:
+            self.assertEqual(css_resp.status_code, 200)
+        finally:
+            css_resp.close()
+
+    def test_landing_preserves_search_and_resource_filter_hooks(self):
+        html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('action="/careers"', html)
+        self.assertIn('id="hero-career-search"', html)
+        self.assertIn('data-resource-filter="all"', html)
+
+    def test_landing_navbar_for_guest_student_and_admin(self):
+        guest_html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('cp-landing-nav', guest_html)
+        self.assertIn('Student Login', guest_html)
+        self.assertIn('Get Started', guest_html)
+
+        with self.client.session_transaction() as sess:
+            sess['uid'] = 999
+            sess['name'] = 'Alex Student'
+            sess['role'] = 'student'
+        stu_html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('cp-landing-nav', stu_html)
+        self.assertIn('/student', stu_html)
+        self.assertIn('/assess', stu_html)
+        self.assertIn('/roadmap', stu_html)
+
+        with self.client.session_transaction() as sess:
+            sess['uid'] = 1
+            sess['name'] = 'Administrator'
+            sess['role'] = 'admin'
+        adm_html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('cp-landing-nav', adm_html)
+        self.assertIn('/admin', adm_html)
+        self.assertIn('/admin/career', adm_html)
+        self.assertIn('/admin/question', adm_html)
+
+    def test_landing_handles_empty_courses_gracefully(self):
+        with cp_app.app.test_request_context('/'):
+            html = cp_app.render_template(
+                'home.html',
+                total_careers=0,
+                total_alt_titles=0,
+                cat_counts=[],
+                sample_careers={'rows': [], 'skills_map': {}},
+                skills=[],
+                courses=[],
+                resource_skills=[],
+            )
+        self.assertIn('No courses available in the database yet.', html)
+        self.assertIn('id="learning-resources"', html)

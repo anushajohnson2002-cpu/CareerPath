@@ -1,168 +1,265 @@
 {% extends 'base.html' %}
 {% block title %}CareerPath — Discover Your Skills. Build Your Future.{% endblock %}
+{% block body_class %}cp-landing{% endblock %}
+
+{% block fonts_extra %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block head_extra %}
+<link href="{{ url_for('static', filename='css/landing.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-lg cp-landing-nav">
+  <div class="cp-landing-container w-100 d-flex flex-wrap align-items-center justify-content-between">
+    <a class="navbar-brand py-0 m-0" href="{{ url_for('home') }}">
+      {{ brand_logo('light', 'md') }}
+    </a>
+    <button class="navbar-toggler shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#cpLandingNav" aria-controls="cpLandingNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="cpLandingNav">
+      <div class="mx-lg-auto d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+        {% if session.get('uid') %}
+          {% if session.get('role') == 'admin' %}
+            <a class="cp-nav-ghost" href="{{ url_for('careers_directory') }}">Explore Careers</a>
+            <a class="cp-nav-ghost" href="{{ url_for('add_career') }}">Add Career</a>
+            <a class="cp-nav-ghost" href="{{ url_for('add_question') }}">Add Question</a>
+          {% else %}
+            <a class="cp-nav-ghost" href="{{ url_for('careers_directory') }}">Explore Careers</a>
+            <a class="cp-nav-ghost" href="{{ url_for('assess') }}">Assessments</a>
+            <a class="cp-nav-ghost" href="{{ url_for('roadmap') }}">Roadmap</a>
+          {% endif %}
+        {% else %}
+          <a class="cp-nav-ghost" href="{{ url_for('careers_directory') }}">Explore Careers</a>
+          <a class="cp-nav-ghost" href="#learning-resources">Resources</a>
+          <a class="cp-nav-ghost" href="#why-careerpath">Methodology</a>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+        {% if session.get('uid') %}
+          <span class="cp-landing-user-pill">
+            <span class="cp-landing-avatar">{{ (session.get('name', 'U')[:1] or 'U')|upper }}</span>
+            <span>{{ session.get('name') }}</span>
+          </span>
+          <a class="cp-btn-cta cp-btn-cta-sm" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
+            {{ 'Admin' if session.get('role') == 'admin' else 'Dashboard' }} <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="cp-nav-link-muted" href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+          <a class="cp-nav-link-muted" href="{{ url_for('student_login') }}">Student Login</a>
+          <a class="cp-nav-link-muted" href="{{ url_for('admin_login') }}">Admin Login</a>
+          <a class="cp-btn-cta cp-btn-cta-sm" href="{{ url_for('register') }}">
+            Get Started <span aria-hidden="true">&rarr;</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
-<section class="cp-hero" id="top">
-  <div class="container position-relative" style="z-index: 2;">
-    <div class="row align-items-center g-5">
-      <div class="col-lg-7">
-        <span class="cp-hero-badge mb-3">
-          <i class="bi bi-compass"></i>
-          {{ total_careers }} Occupations · {{ total_alt_titles }} Alternate Job Titles · O*NET 31.1 Integrated
+<section class="cp-hero-sky" id="top">
+  <div class="cp-landing-container">
+    <div class="cp-hero-inner">
+      <div class="mb-4">
+        <span class="cp-promo-pill">
+          {{ total_careers }} OCCUPATIONS &middot; {{ total_alt_titles }} TITLES &middot; O*NET 31.1
         </span>
-        <h1 class="mb-3">Discover Your Skills. Build Your Future.</h1>
-        <p class="cp-hero-lead mb-4">
-          Find your career path, identify your skill gaps and discover the right learning resources to achieve your career goals.
-        </p>
+      </div>
 
-        <form action="{{ url_for('careers_directory') }}" method="get" class="cp-search-bar mb-4" role="search">
-          <i class="bi bi-search text-muted ms-2"></i>
-          <input id="hero-career-search" name="q" type="search" placeholder="Search careers, alternate titles, O*NET codes, or skills..." aria-label="Search careers">
-          <button class="btn btn-cp-primary" type="submit">Explore Careers</button>
-        </form>
+      <h1 class="cp-display mb-4">
+        <em>Discover</em> Your Skills.<br>Build Your Future.
+      </h1>
 
-        <div class="d-flex flex-wrap align-items-center gap-3">
-          {% if session.get('uid') %}
-            <a class="btn btn-cp-teal btn-lg" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
-              <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
-            </a>
-          {% else %}
-            <a class="btn btn-cp-teal btn-lg" href="{{ url_for('register') }}">
-              Get Started <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-          {% endif %}
-          <a class="btn btn-outline-light btn-lg rounded-3 px-4" href="{{ url_for('careers_directory') }}">
-            Browse All {{ total_careers }} Careers
+      <p class="cp-subhead mx-auto mb-4">
+        Map your strengths against real occupation benchmarks, pinpoint skill gaps, and follow a structured learning path built around your career target.
+      </p>
+
+      <form action="{{ url_for('careers_directory') }}" method="get" class="cp-prompt-bar mb-4" role="search">
+        <input id="hero-career-search" name="q" type="search" placeholder="Search careers, alternate titles, O*NET codes, or skills..." aria-label="Search careers">
+        <button class="cp-prompt-submit" type="submit" aria-label="Explore careers">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-5">
+        {% if session.get('uid') %}
+          <a class="cp-btn-cta" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
+            Go to Dashboard <span aria-hidden="true">&rarr;</span>
           </a>
-        </div>
+        {% else %}
+          <a class="cp-btn-cta" href="{{ url_for('register') }}">
+            Get Started <span aria-hidden="true">&rarr;</span>
+          </a>
+        {% endif %}
+        <a class="cp-btn-ghost" href="{{ url_for('careers_directory') }}">
+          Browse All {{ total_careers }} Careers
+        </a>
       </div>
 
-      <div class="col-lg-5 cp-hero-visual">
-        <!-- Original Educational Platform Illustration -->
-        <svg viewBox="0 0 460 390" class="w-100 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration showing career selection, skill assessment, gap analysis, and learning roadmap">
-          <defs>
-            <linearGradient id="heroCardGlow" x1="0" y1="0" x2="460" y2="390" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
-              <stop offset="100%" stop-color="#5EEAD4" stop-opacity="0.06"/>
-            </linearGradient>
-            <linearGradient id="barGrad1" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#4F46E5"/>
-              <stop offset="100%" stop-color="#14B8A6"/>
-            </linearGradient>
-          </defs>
-          <rect x="18" y="20" width="424" height="350" rx="24" fill="url(#heroCardGlow)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-
-          <rect x="44" y="46" width="372" height="86" rx="16" fill="#FFFFFF" fill-opacity="0.96"/>
-          <rect x="62" y="65" width="48" height="48" rx="12" fill="#EEF2FF"/>
-          <path d="M76 96L86 84L93 90L100 79" stroke="#4338CA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="100" cy="79" r="3" fill="#0D9488"/>
-          <text x="124" y="83" fill="#0F172A" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="14" font-weight="700">Target Career Path</text>
-          <text x="124" y="103" fill="#475569" font-family="Inter, sans-serif" font-size="12">Browse {{ total_careers }} careers across 15 categories</text>
-          <rect x="322" y="72" width="76" height="26" rx="13" fill="#CCFBF1"/>
-          <text x="360" y="89" text-anchor="middle" fill="#0F766E" font-family="Inter, sans-serif" font-size="11" font-weight="700">O*NET 31.1</text>
-
-          <rect x="44" y="152" width="214" height="190" rx="16" fill="#FFFFFF" fill-opacity="0.96"/>
-          <text x="64" y="182" fill="#0F172A" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13.5" font-weight="700">Skill Gap Profile</text>
-
-          <text x="64" y="212" fill="#475569" font-family="Inter, sans-serif" font-size="11.5" font-weight="600">Programming · Met</text>
-          <rect x="64" y="220" width="174" height="8" rx="4" fill="#E2E8F0"/>
-          <rect x="64" y="220" width="150" height="8" rx="4" fill="url(#barGrad1)"/>
-
-          <text x="64" y="252" fill="#475569" font-family="Inter, sans-serif" font-size="11.5" font-weight="600">Systems Analysis · Weak</text>
-          <rect x="64" y="260" width="174" height="8" rx="4" fill="#E2E8F0"/>
-          <rect x="64" y="260" width="96" height="8" rx="4" fill="#F59E0B"/>
-
-          <text x="64" y="292" fill="#475569" font-family="Inter, sans-serif" font-size="11.5" font-weight="600">Statistics · Missing</text>
-          <rect x="64" y="300" width="174" height="8" rx="4" fill="#E2E8F0"/>
-          <rect x="64" y="300" width="38" height="8" rx="4" fill="#EF4444"/>
-
-          <rect x="274" y="152" width="142" height="90" rx="16" fill="#16204A" stroke="rgba(255,255,255,0.22)"/>
-          <circle cx="300" cy="182" r="14" fill="#4F46E5"/>
-          <path d="M294 182L298 186L306 178" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="322" y="180" fill="#FFFFFF" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="12" font-weight="700">MCQ</text>
-          <text x="322" y="195" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="10.5">Level 0–5</text>
-          <text x="288" y="222" fill="#5EEAD4" font-family="Inter, sans-serif" font-size="11" font-weight="600">Skill Estimation</text>
-
-          <rect x="274" y="252" width="142" height="90" rx="16" fill="#FFFFFF" fill-opacity="0.96"/>
-          <rect x="290" y="268" width="34" height="34" rx="10" fill="#F0FDFA"/>
-          <path d="M300 285H314M307 278V292" stroke="#0D9488" stroke-width="2.4" stroke-linecap="round"/>
-          <text x="290" y="320" fill="#0F172A" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="12" font-weight="700">TF-IDF Roadmap</text>
-          <text x="290" y="334" fill="#64748B" font-family="Inter, sans-serif" font-size="10.5">Matched courses</text>
-        </svg>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- How CareerPath Works -->
-<section class="cp-section" id="how-it-works">
-  <div class="container">
-    <div class="text-center mx-auto mb-5" style="max-width: 650px;">
-      <span class="cp-eyebrow mb-2">Structured Learning Journey</span>
-      <h2 class="display-6 mb-2">How CareerPath Works</h2>
-      <p class="text-muted mb-0">Four guided steps take you from selecting an occupation to completing recommended courses.</p>
-    </div>
-
-    <div class="row g-4">
-      <div class="col-md-6 col-lg-3">
-        <div class="cp-card cp-card-hover p-4 h-100">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="cp-icon-box"><i class="bi bi-briefcase"></i></div>
-            <span class="cp-step-num">Step 01</span>
+      <div class="cp-laurel-row">
+        <div class="cp-laurel-item">
+          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
+            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          <div class="text-start">
+            <div class="cp-laurel-title">O*NET 31.1</div>
+            <div class="cp-mono-label" style="font-size: 10px;">OCCUPATION TAXONOMY</div>
           </div>
-          <h5 class="mb-2">Choose Your Career</h5>
-          <p class="text-muted small mb-0">Browse all {{ total_careers }} occupations by category, keyword, or alternate job title and select your target.</p>
+          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
+            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
         </div>
-      </div>
 
-      <div class="col-md-6 col-lg-3">
-        <div class="cp-card cp-card-hover p-4 h-100">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="cp-icon-box cp-icon-box-violet"><i class="bi bi-ui-checks-grid"></i></div>
-            <span class="cp-step-num">Step 02</span>
+        <div class="cp-laurel-item">
+          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
+            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          <div class="text-start">
+            <div class="cp-laurel-title">TF-IDF</div>
+            <div class="cp-mono-label" style="font-size: 10px;">COURSE RANKING</div>
           </div>
-          <h5 class="mb-2">Assess Your Skills</h5>
-          <p class="text-muted small mb-0">Take application-provided MCQ assessments for your existing skills to estimate your 0–5 proficiency level.</p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-3">
-        <div class="cp-card cp-card-hover p-4 h-100">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="cp-icon-box cp-icon-box-teal"><i class="bi bi-bar-chart-steps"></i></div>
-            <span class="cp-step-num">Step 03</span>
-          </div>
-          <h5 class="mb-2">Discover Skill Gaps</h5>
-          <p class="text-muted small mb-0">Compare your assessed levels against occupation requirements to see Met, Weak, and Missing skills.</p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-3">
-        <div class="cp-card cp-card-hover p-4 h-100">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="cp-icon-box cp-icon-box-navy"><i class="bi bi-signpost-split"></i></div>
-            <span class="cp-step-num">Step 04</span>
-          </div>
-          <h5 class="mb-2">Follow Your Learning Path</h5>
-          <p class="text-muted small mb-0">Get TF-IDF ranked course recommendations tailored to your skill gaps and track completion progress.</p>
+          <svg width="26" height="32" viewBox="0 0 26 32" fill="none" aria-hidden="true">
+            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11" stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Explore Career Categories (15 Broad Categories from DB) -->
-<section class="cp-section cp-section-muted" id="explore-careers">
-  <div class="container">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+<!-- Product Showcase & Four-Step Flow -->
+<section class="cp-band cp-band-abyss" id="how-it-works">
+  <div class="cp-landing-container">
+    <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+      <div class="cp-mono-label mb-2">STRUCTURED LEARNING JOURNEY</div>
+      <h2 class="cp-section-title mb-3"><em>Map</em> Your Path in Four Steps</h2>
+      <p class="cp-subhead mx-auto mb-0">
+        From selecting a target occupation to completing courses tailored directly to your missing and weak skills.
+      </p>
+    </div>
+
+    <div class="cp-showcase-frame mb-4">
+      <div class="cp-device-chrome">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-4 mb-4" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+          <div>
+            <div class="cp-mono-label mb-1">CAREERPATH WORKSPACE PREVIEW</div>
+            <div class="cp-card-serif" style="font-size: 24px;">Skill Gap Profile &amp; Readiness Signal</div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <svg width="140" height="34" viewBox="0 0 140 34" fill="none" aria-label="Readiness progression sparkline">
+              <path d="M4 28L30 24L56 26L82 15L108 17L134 6" class="cp-signal-stroke" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="134" cy="6" r="3.5" class="cp-signal-dot"/>
+            </svg>
+            <span class="cp-tag-dark">O*NET 31.1</span>
+          </div>
+        </div>
+
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-7">
+            <div class="d-grid gap-3">
+              <div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="cp-sans-title">Programming</span>
+                  <span class="cp-mono-label" style="color: var(--color-pure);">MET &middot; L4 / L4</span>
+                </div>
+                <div class="cp-meter-track"><div class="cp-meter-fill-pure" style="width: 92%;"></div></div>
+              </div>
+              <div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="cp-sans-title">Systems Analysis</span>
+                  <span class="cp-mono-label">WEAK &middot; L2 / L4</span>
+                </div>
+                <div class="cp-meter-track"><div class="cp-meter-fill-signal" style="width: 54%;"></div></div>
+              </div>
+              <div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="cp-sans-title">Statistics</span>
+                  <span class="cp-mono-label">MISSING &middot; L0 / L3</span>
+                </div>
+                <div class="cp-meter-track"><div class="cp-meter-fill-ash" style="width: 18%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-5">
+            <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+              <div class="cp-mono-label mb-2">NEXT RECOMMENDED MODULE</div>
+              <div class="cp-card-serif mb-2" style="font-size: 22px;">TF-IDF Ranked Roadmap</div>
+              <p class="small mb-3" style="color: var(--color-ash);">
+                High-priority gaps automatically surface matched external courses ordered by gap size and cosine similarity.
+              </p>
+              <span class="cp-mono-label" style="color: var(--color-pure);">0–5 PROFICIENCY SCALE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-dark-card-obsidian h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="cp-mono-label">STEP 01</span>
+            <i class="bi bi-briefcase text-white"></i>
+          </div>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Choose Career</h3>
+          <p class="small mb-0">Browse {{ total_careers }} occupations by domain, keyword, or alternate job title and set your target.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-dark-card-obsidian h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="cp-mono-label">STEP 02</span>
+            <i class="bi bi-ui-checks-grid text-white"></i>
+          </div>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Assess Skills</h3>
+          <p class="small mb-0">Complete MCQ assessments for your current skills to estimate a 0–5 proficiency level.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-dark-card-obsidian h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="cp-mono-label">STEP 03</span>
+            <i class="bi bi-bar-chart-steps text-white"></i>
+          </div>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Find Gaps</h3>
+          <p class="small mb-0">Compare your profile against O*NET benchmarks to classify Met, Weak, and Missing skills.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-dark-card-obsidian h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="cp-mono-label">STEP 04</span>
+            <i class="bi bi-signpost-split text-white"></i>
+          </div>
+          <h3 class="cp-card-serif mb-2" style="font-size: 24px;">Follow Path</h3>
+          <p class="small mb-0">Work through TF-IDF ranked external courses and track completion in your roadmap.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Explore Career Categories (Chromatic Tiles) -->
+<section class="cp-band cp-band-obsidian" id="explore-careers">
+  <div class="cp-landing-container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
       <div>
-        <span class="cp-eyebrow cp-eyebrow-teal mb-2">Comprehensive Occupation Directory</span>
-        <h2 class="display-6 mb-1">Explore Career Categories</h2>
-        <p class="text-muted mb-0">{{ total_careers }} careers across 15 domains with real occupation counts from SQLite.</p>
+        <div class="cp-mono-label mb-2">COMPREHENSIVE OCCUPATION DIRECTORY</div>
+        <h2 class="cp-section-title mb-2"><em>Fifteen</em> Career Domains</h2>
+        <p class="cp-subhead mb-0">{{ total_careers }} active careers across 15 domains directly from your local SQLite directory.</p>
       </div>
-      <a class="btn btn-cp-primary" href="{{ url_for('careers_directory') }}">
-        Browse All {{ total_careers }} Careers <i class="bi bi-arrow-right ms-1"></i>
+      <a class="cp-btn-ghost flex-shrink-0" href="{{ url_for('careers_directory') }}">
+        Browse All {{ total_careers }} Careers <span aria-hidden="true">&rarr;</span>
       </a>
     </div>
 
@@ -183,58 +280,72 @@
       'Transportation and Logistics': 'bi-truck',
       'Other professional and technical occupations': 'bi-grid'
     } %}
+    {% set tile_classes = ['cp-tile-iris', 'cp-tile-deep-iris', 'cp-tile-periwinkle', 'cp-tile-orchid', 'cp-tile-pale-iris'] %}
 
-    <div class="row g-3 mb-5">
+    <div class="row g-3">
       {% for cat, cnt in cat_counts %}
-        <div class="col-sm-6 col-lg-4 col-xl-3">
-          <a class="cp-card cp-card-hover p-3 h-100 d-flex align-items-center gap-3 text-decoration-none" href="{{ url_for('careers_directory', category=cat) }}">
-            <div class="cp-icon-box flex-shrink-0"><i class="bi {{ cat_icons.get(cat, 'bi-briefcase') }}"></i></div>
+        {% set tile_cls = tile_classes[loop.index0 % 5] %}
+        <div class="col-md-6 col-lg-4">
+          <a class="cp-tile {{ tile_cls }} h-100" href="{{ url_for('careers_directory', category=cat) }}">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <i class="bi {{ cat_icons.get(cat, 'bi-briefcase') }} fs-4"></i>
+              <span class="cp-tile-meta">{{ cnt }} OCCUPATION{{ 'S' if cnt != 1 else '' }}</span>
+            </div>
             <div>
-              <div class="fw-bold small" style="color: var(--cp-navy-deep);">{{ cat }}</div>
-              <div class="small text-muted">{{ cnt }} occupation{{ 's' if cnt != 1 else '' }}</div>
+              <div class="cp-tile-title mb-2">{{ cat }}</div>
+              <span class="cp-tile-meta">EXPLORE DOMAIN &rarr;</span>
             </div>
           </a>
         </div>
       {% endfor %}
     </div>
+  </div>
+</section>
 
-    <!-- Directory Preview with direct link to paginated full directory -->
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+<!-- Directory Preview -->
+<section class="cp-band cp-band-abyss" id="directory-preview">
+  <div class="cp-landing-container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
       <div>
-        <h3 class="h4 mb-0">Directory Preview</h3>
-        <small class="text-muted">Showing 12 of {{ total_careers }} careers alphabetically — open the full directory for search &amp; pagination across all pages.</small>
+        <div class="cp-mono-label mb-2">DIRECTORY PREVIEW</div>
+        <h2 class="cp-section-title mb-2">Featured <em>Occupations</em></h2>
+        <p class="cp-subhead mb-0">Showing 12 of {{ total_careers }} careers alphabetically — open the full directory for search and pagination.</p>
       </div>
-      <a class="btn btn-sm btn-cp-outline" href="{{ url_for('careers_directory') }}">Open Full Directory</a>
+      <a class="cp-btn-ghost flex-shrink-0" href="{{ url_for('careers_directory') }}">
+        Open Full Directory <span aria-hidden="true">&rarr;</span>
+      </a>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-3">
       {% for ca in sample_careers.rows %}
         {% set reqs = sample_careers.skills_map.get(ca.id, []) %}
         <div class="col-md-6 col-lg-4">
-          <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-              <span class="cp-skill-pill cp-skill-pill-teal">{{ ca.category }}</span>
+          <div class="cp-dark-card h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+              <span class="cp-mono-label">{{ ca.category }}</span>
               {% if ca.onet_code %}
-                <span class="badge text-bg-light border text-secondary font-monospace">{{ ca.onet_code }}</span>
+                <span class="cp-tag-dark">{{ ca.onet_code }}</span>
               {% endif %}
             </div>
-            <h4 class="h5 mb-2">
-              <a class="text-decoration-none" style="color: var(--cp-navy-deep);" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
-            </h4>
-            <p class="text-muted small mb-3">{{ ca.description[:140] }}{% if ca.description|length > 140 %}...{% endif %}</p>
+            <h3 class="cp-card-serif mb-2" style="font-size: 25px;">
+              <a class="text-decoration-none text-reset" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
+            </h3>
+            <p class="small mb-3">{{ ca.description[:135] }}{% if ca.description|length > 135 %}...{% endif %}</p>
             {% if reqs %}
               <div class="mb-3 d-flex flex-wrap gap-1">
                 {% for r in reqs[:3] %}
-                  <span class="cp-skill-pill">{{ r.name }} · L{{ r.required }}</span>
+                  <span class="cp-tag-dark">{{ r.name }} &middot; L{{ r.required }}</span>
                 {% endfor %}
                 {% if ca.skill_cnt > 3 %}
-                  <span class="badge text-bg-light border text-muted">+{{ ca.skill_cnt - 3 }} more</span>
+                  <span class="cp-tag-dark">+{{ ca.skill_cnt - 3 }} MORE</span>
                 {% endif %}
               </div>
             {% endif %}
-            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-              <span class="small text-muted">{{ ca.skill_cnt }} required skill{{ 's' if ca.skill_cnt != 1 else '' }}</span>
-              <a class="btn btn-sm btn-cp-primary" href="{{ url_for('career_detail', cid=ca.id) }}">View Career</a>
+            <div class="mt-auto pt-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid rgba(255,255,255,0.08);">
+              <span class="cp-mono-label">{{ ca.skill_cnt }} REQUIRED SKILL{{ 'S' if ca.skill_cnt != 1 else '' }}</span>
+              <a class="cp-card-link" href="{{ url_for('career_detail', cid=ca.id) }}">
+                View Career <span aria-hidden="true">&rarr;</span>
+              </a>
             </div>
           </div>
         </div>
@@ -244,111 +355,98 @@
 </section>
 
 <!-- Featured Learning Resources -->
-<section class="cp-section" id="learning-resources">
-  <div class="container">
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end mb-4 gap-3">
+<section class="cp-band cp-band-obsidian" id="learning-resources">
+  <div class="cp-landing-container">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end mb-4 gap-4">
       <div>
-        <span class="cp-eyebrow mb-2">Curated External Courses</span>
-        <h2 class="display-6 mb-1">Featured Learning Resources</h2>
-        <p class="text-muted mb-0">Explore learning resources from the database, matched to specific skills and difficulty levels.</p>
+        <div class="cp-mono-label mb-2">CURATED EXTERNAL COURSES</div>
+        <h2 class="cp-section-title mb-2"><em>Learning</em> Resources</h2>
+        <p class="cp-subhead mb-0">Filter courses by target skill and difficulty level directly from the database.</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="cp-filter-pill active" data-resource-filter="all">All Skills</button>
+        <button type="button" class="cp-landing-filter-pill active" data-resource-filter="all">All Skills</button>
         {% for sname in resource_skills %}
-          <button type="button" class="cp-filter-pill" data-resource-filter="{{ sname }}">{{ sname }}</button>
+          <button type="button" class="cp-landing-filter-pill" data-resource-filter="{{ sname }}">{{ sname }}</button>
         {% endfor %}
       </div>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-3">
       {% for co in courses %}
         <div class="col-md-6 col-lg-4" data-resource-card data-resource-skill="{{ co.skill }}">
-          <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column">
+          <div class="cp-dark-card h-100 d-flex flex-column">
             <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-              <span class="cp-skill-pill">{{ co.skill }}</span>
-              <span class="badge rounded-pill {{ 'text-bg-success bg-opacity-10 text-success border border-success border-opacity-25' if co.level == 'Beginner' else ('text-bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25' if co.level == 'Intermediate' else 'text-bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25') }}">
-                {{ co.level }}
-              </span>
+              <span class="cp-tag-dark">{{ co.skill }}</span>
+              <span class="cp-mono-label">{{ co.level }}</span>
             </div>
-            <h5 class="mb-2">{{ co.title }}</h5>
-            <p class="text-muted small mb-3 flex-grow-1">{{ co.description }}</p>
-            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-              <span class="small fw-semibold text-secondary"><i class="bi bi-play-circle me-1 text-primary"></i>{{ co.platform }}</span>
-              <a class="btn btn-sm btn-cp-outline" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">
-                View Course <i class="bi bi-box-arrow-up-right ms-1"></i>
+            <h3 class="cp-card-serif mb-2" style="font-size: 24px;">{{ co.title }}</h3>
+            <p class="small mb-3 flex-grow-1">{{ co.description }}</p>
+            <div class="d-flex justify-content-between align-items-center pt-3" style="border-top: 1px solid rgba(255,255,255,0.08);">
+              <span class="cp-mono-label">{{ co.platform }}</span>
+              <a class="cp-card-link" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">
+                View Course <span aria-hidden="true">&rarr;</span>
               </a>
             </div>
           </div>
         </div>
       {% else %}
         <div class="col-12">
-          <div class="cp-card p-4 text-center text-muted">No courses available in the database yet.</div>
+          <div class="cp-dark-card text-center">No courses available in the database yet.</div>
         </div>
       {% endfor %}
     </div>
   </div>
 </section>
 
-<!-- Why CareerPath -->
-<section class="cp-section cp-section-muted" id="why-careerpath">
-  <div class="container">
-    <div class="row g-5 align-items-center">
+<!-- Why CareerPath (Single Silver Inverted Card + Dark Capabilities) -->
+<section class="cp-band cp-band-abyss" id="why-careerpath">
+  <div class="cp-landing-container">
+    <div class="row g-4 align-items-stretch">
       <div class="col-lg-5">
-        <span class="cp-eyebrow cp-eyebrow-teal mb-2">Why CareerPath</span>
-        <h2 class="display-6 mb-3">Focused Learning Built Around Real Skill Gaps</h2>
-        <p class="text-muted mb-4">
-          Instead of guessing which tutorial to watch next, CareerPath pairs official O*NET 31.1 occupation and skill data with MCQ skill estimation and TF-IDF course matching.
-        </p>
-        <div class="cp-card p-4 bg-white">
-          <h6 class="mb-2"><i class="bi bi-cpu me-2 text-primary"></i>Transparent O*NET &amp; TF-IDF Methodology</h6>
-          <p class="small text-muted mb-0">
-            O*NET provides Importance (1–5) and Level (0–7) ratings rather than a native 0–5 proficiency scale; CareerPath documents its rounded 1–5 Importance mapping openly alongside raw O*NET metrics.
-          </p>
+        <div class="cp-silver-card h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="cp-mono-label mb-3">WHY CAREERPATH</div>
+            <h3 class="mb-3">Transparent <em>O*NET</em> &amp; TF-IDF Methodology</h3>
+            <p class="mb-4">
+              O*NET publishes Importance (1–5) and Level (0–7) ratings rather than a native 0–5 proficiency scale. CareerPath pairs rounded 1–5 Importance mappings openly alongside raw O*NET metrics and ranks courses using TF-IDF cosine similarity.
+            </p>
+          </div>
+          <div>
+            <a class="cp-btn-dark-inverted" href="{{ url_for('register') if not session.get('uid') else url_for('roadmap') }}">
+              {{ 'View Roadmap' if session.get('uid') else 'Start Now' }} <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
         </div>
       </div>
 
       <div class="col-lg-7">
-        <div class="row g-3">
+        <div class="row g-3 h-100">
           <div class="col-sm-6">
-            <div class="cp-card p-4 h-100">
-              <div class="cp-icon-box mb-3"><i class="bi bi-bullseye"></i></div>
-              <h6 class="mb-1">Career-Oriented Skill Assessment</h6>
-              <p class="small text-muted mb-0">Tests aligned directly with the skills required for your target occupation.</p>
+            <div class="cp-dark-card h-100">
+              <div class="cp-mono-label mb-3">01 &middot; ASSESSMENT</div>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Skill Estimation</h4>
+              <p class="small mb-0">Application-provided MCQ tests aligned with the skills required for your selected occupation.</p>
             </div>
           </div>
           <div class="col-sm-6">
-            <div class="cp-card p-4 h-100">
-              <div class="cp-icon-box cp-icon-box-teal mb-3"><i class="bi bi-clipboard2-data"></i></div>
-              <h6 class="mb-1">Personalised Skill Gap Analysis</h6>
-              <p class="small text-muted mb-0">Clear breakdown of Met, Weak, Missing, and Not Assessed skills with priority levels.</p>
+            <div class="cp-dark-card h-100">
+              <div class="cp-mono-label mb-3">02 &middot; DIAGNOSTIC</div>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Gap Analysis</h4>
+              <p class="small mb-0">Clear classification of Met, Weak, Missing, and Not Assessed skills with priority weighting.</p>
             </div>
           </div>
           <div class="col-sm-6">
-            <div class="cp-card p-4 h-100">
-              <div class="cp-icon-box cp-icon-box-violet mb-3"><i class="bi bi-stars"></i></div>
-              <h6 class="mb-1">Relevant Learning Recommendations</h6>
-              <p class="small text-muted mb-0">Content-based TF-IDF ranking surfaces relevant external courses for each gap.</p>
+            <div class="cp-dark-card h-100">
+              <div class="cp-mono-label mb-3">03 &middot; MATCHING</div>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Course Ranking</h4>
+              <p class="small mb-0">Content-based TF-IDF vector scoring surfaces relevant external courses for each gap.</p>
             </div>
           </div>
           <div class="col-sm-6">
-            <div class="cp-card p-4 h-100">
-              <div class="cp-icon-box cp-icon-box-navy mb-3"><i class="bi bi-map"></i></div>
-              <h6 class="mb-1">Structured Learning Roadmap</h6>
-              <p class="small text-muted mb-0">Organised sequence prioritised by High-priority career skills and gap size.</p>
-            </div>
-          </div>
-          <div class="col-12">
-            <div class="cp-card p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
-              <div class="d-flex align-items-center gap-3">
-                <div class="cp-icon-box cp-icon-box-teal flex-shrink-0"><i class="bi bi-check2-circle"></i></div>
-                <div>
-                  <h6 class="mb-1">Progress Tracking</h6>
-                  <p class="small text-muted mb-0">Mark every recommended course as Not Started, In Progress, or Completed as you learn.</p>
-                </div>
-              </div>
-              <a class="btn btn-cp-primary flex-shrink-0" href="{{ url_for('register') if not session.get('uid') else url_for('roadmap') }}">
-                {{ 'View Roadmap' if session.get('uid') else 'Start Now' }}
-              </a>
+            <div class="cp-dark-card h-100">
+              <div class="cp-mono-label mb-3">04 &middot; TRACKING</div>
+              <h4 class="cp-card-serif mb-2" style="font-size: 24px;">Progress Roadmap</h4>
+              <p class="small mb-0">Sequence High-priority skills first and mark every course Not Started, In Progress, or Completed.</p>
             </div>
           </div>
         </div>
@@ -356,4 +454,41 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block footer %}
+<footer class="cp-landing-footer">
+  <div class="cp-landing-container">
+    <div class="row g-4 pb-5" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+      <div class="col-lg-5">
+        <div class="mb-3">{{ brand_logo('light', 'md') }}</div>
+        <p class="small mb-0" style="max-width: 390px;">
+          CareerPath is a Career-Based Learning Path and Skill Gap Recommendation System built to evaluate skills against O*NET benchmarks and recommend targeted courses.
+        </p>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="cp-mono-label text-white mb-3">QUICK LINKS</div>
+        <ul class="list-unstyled small d-grid gap-2">
+          <li><a href="{{ url_for('home') }}">Home</a></li>
+          <li><a href="{{ url_for('careers_directory') }}">Explore Careers</a></li>
+          <li><a href="#learning-resources">Learning Resources</a></li>
+          <li><a href="#why-careerpath">Methodology</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-4">
+        <div class="cp-mono-label text-white mb-3">ACCESS</div>
+        <ul class="list-unstyled small d-grid gap-2">
+          <li><a href="{{ url_for('student_login') }}">Student Login</a></li>
+          <li><a href="{{ url_for('admin_login') }}">Admin Login</a></li>
+          <li><a href="{{ url_for('register') }}">Create Student Account</a></li>
+          <li style="color: var(--color-fog);">Contact: admin@careerpath.local</li>
+        </ul>
+      </div>
+    </div>
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 small gap-2" style="color: var(--color-fog);">
+      <span>&copy; 2026 CareerPath. Career-Based Learning Path and Skill Gap Recommendation System.</span>
+      <span class="cp-mono-label" style="color: var(--color-fog);">PYTHON &middot; FLASK &middot; SQLITE &middot; TF-IDF</span>
+    </div>
+  </div>
+</footer>
 {% endblock %}
