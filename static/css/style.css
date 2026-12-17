@@ -10,9 +10,9 @@
   --color-abyss: #090a0b;
   --color-graphite: #2e2e2e;
   --color-steel: #3f4041;
-  --color-silver: #cacaca;
-  --color-fog: #6a6b6b;
-  --color-ash: #9f9fa0;
+  --color-silver: #e5e7eb;
+  --color-fog: #b8bcc4;
+  --color-ash: #e2e4e9;
   --color-cloud: #f5f5f7;
   --color-pure: #ffffff;
   --color-void: #000000;
@@ -45,9 +45,9 @@
 
   /* Bootstrap dark theme overrides */
   --bs-body-bg: #0f1011;
-  --bs-body-color: #9f9fa0;
+  --bs-body-color: #f5f5f7;
   --bs-emphasis-color: #ffffff;
-  --bs-secondary-color: #9f9fa0;
+  --bs-secondary-color: #e2e4e9;
   --bs-border-color: rgba(255, 255, 255, 0.1);
   --bs-card-bg: #2e2e2e;
 }
@@ -859,7 +859,12 @@ a:hover {
 
 .text-muted,
 .text-secondary {
-  color: var(--color-ash) !important;
+  color: rgba(255, 255, 255, 0.84) !important;
+}
+
+.form-text,
+.form-label {
+  color: #f5f5f7;
 }
 
 .text-bg-light {

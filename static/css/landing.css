@@ -377,6 +377,7 @@ body.cp-landing .cp-sans-title {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -536,6 +537,7 @@ body.cp-landing .cp-sans-title {
   .cp-keycaps-stage {
     padding: 20px 16px;
   }
+
   .cp-keycap {
     width: 42px;
     height: 44px;
@@ -811,15 +813,19 @@ body.cp-landing .cp-sans-title {
   .cp-hero-sky {
     padding: 112px 0 64px;
   }
+
   .cp-band {
     padding: 56px 0;
   }
+
   .cp-showcase-frame {
     padding: 20px;
   }
+
   .cp-device-chrome {
     padding: 20px;
   }
+
   .cp-dark-card,
   .cp-dark-card-obsidian,
   .cp-tile,
