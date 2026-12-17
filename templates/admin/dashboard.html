@@ -12,9 +12,9 @@
         <p class="text-light text-opacity-75 mb-0">Manage {{ total_careers }} careers, {{ total_alt_titles }} alternate job titles, skills, assessments, courses, and students.</p>
       </div>
       <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
-        <a class="btn btn-light fw-semibold" href="{{ url_for('add_career') }}"><i class="bi bi-plus-circle me-1"></i>Add Career</a>
-        <a class="btn btn-light fw-semibold" href="{{ url_for('add_question') }}"><i class="bi bi-plus-circle me-1"></i>Add Question</a>
-        <a class="btn btn-cp-teal" href="{{ url_for('add_course') }}"><i class="bi bi-plus-circle me-1"></i>Add Course</a>
+        <a class="btn btn-cp-outline" href="{{ url_for('add_career') }}"><i class="bi bi-plus-circle me-1"></i>Add Career</a>
+        <a class="btn btn-cp-outline" href="{{ url_for('add_question') }}"><i class="bi bi-plus-circle me-1"></i>Add Question</a>
+        <a class="btn btn-cp-primary" href="{{ url_for('add_course') }}"><i class="bi bi-plus-circle me-1"></i>Add Course</a>
       </div>
     </div>
   </div>
@@ -144,7 +144,7 @@
                         <span class="text-muted small">None mapped</span>
                       {% endfor %}
                       {% if x.skill_cnt > 4 %}
-                        <span class="badge text-bg-light border text-muted">+{{ x.skill_cnt - 4 }} more</span>
+                        <span class="cp-skill-pill">+{{ x.skill_cnt - 4 }} more</span>
                       {% endif %}
                     </div>
                   </td>
@@ -300,7 +300,7 @@
                   <td class="fw-semibold">{{ co.title }}</td>
                   <td><span class="cp-skill-pill">{{ co.skill }}</span></td>
                   <td>{{ co.platform }}</td>
-                  <td><span class="badge text-bg-light border text-secondary">{{ co.level }}</span></td>
+                  <td><span class="cp-skill-pill">{{ co.level }}</span></td>
                   <td><a class="btn btn-sm btn-cp-outline" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">Open</a></td>
                 </tr>
               {% else %}

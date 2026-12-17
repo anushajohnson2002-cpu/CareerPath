@@ -68,7 +68,7 @@
     <div class="d-grid gap-2 mb-4" id="admin-skills-list" style="max-height: 440px; overflow-y: auto;">
       {% for s in skills %}
         {% set m = mapped.get(s.id) %}
-        <div class="row g-2 align-items-center p-2 px-3 rounded-3 border bg-light" data-admin-skill="{{ s.name|lower }}">
+        <div class="cp-dark-inset row g-2 align-items-center p-2 px-3" data-admin-skill="{{ s.name|lower }}">
           <div class="col-md-4">
             <label class="form-check-label d-flex align-items-center gap-2 fw-semibold" for="admin-s{{ s.id }}">
               <input class="form-check-input mt-0" type="checkbox" name="s{{ s.id }}" id="admin-s{{ s.id }}" {% if m %}checked{% endif %}>

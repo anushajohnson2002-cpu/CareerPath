@@ -8,7 +8,7 @@
       <span class="cp-eyebrow cp-eyebrow-teal mb-2">Step 3 · Gap Diagnostics</span>
       <h1 class="h2 mb-1">
         Skill Gap Analysis · {{ ca.name }}
-        {% if ca.onet_code %}<span class="badge text-bg-light border text-secondary fs-6 font-monospace ms-1">{{ ca.onet_code }}</span>{% endif %}
+        {% if ca.onet_code %}<span class="cp-skill-pill font-monospace ms-1">{{ ca.onet_code }}</span>{% endif %}
       </h1>
       <p class="text-muted mb-0">Comparing your assessed skill levels against required levels for {{ ca.name }}.</p>
     </div>
@@ -84,7 +84,7 @@
                   </span>
                 </td>
                 <td>
-                  <span class="badge rounded-pill {{ 'text-bg-danger bg-opacity-10 text-danger' if r.priority == 'High' else ('text-bg-primary bg-opacity-10 text-primary' if r.priority == 'Medium' else 'text-bg-light text-secondary border') }}">
+                  <span class="cp-status {{ 'cp-status-missing' if r.priority == 'High' else ('cp-status-weak' if r.priority == 'Medium' else 'cp-status-pending') }}">
                     {{ r.priority }}
                   </span>
                 </td>
@@ -95,10 +95,10 @@
       </div>
     </div>
 
-    <div class="p-3 rounded-3 bg-white border small text-muted d-grid gap-1">
-      <div><i class="bi bi-info-circle text-primary me-1"></i>Missing means the skill was not selected or assessed in this app; it does not prove the student has no knowledge of it.</div>
+    <div class="cp-dark-inset p-3 small d-grid gap-1">
+      <div><i class="bi bi-info-circle text-white me-1"></i>Missing means the skill was not selected or assessed in this app; it does not prove the student has no knowledge of it.</div>
       {% if has_onet_ratings %}
-        <div><i class="bi bi-journal-text text-primary me-1"></i><strong>O*NET Mapping Note:</strong> O*NET publishes Importance (1.00–5.00) and Level (0.00–7.00) rather than a 0–5 proficiency scale. Required levels (1–5) are derived by rounding O*NET Importance.</div>
+        <div><i class="bi bi-journal-text text-white me-1"></i><strong>O*NET Mapping Note:</strong> O*NET publishes Importance (1.00–5.00) and Level (0.00–7.00) rather than a 0–5 proficiency scale. Required levels (1–5) are derived by rounding O*NET Importance.</div>
       {% endif %}
     </div>
   {% else %}
