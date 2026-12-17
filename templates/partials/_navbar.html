@@ -3,9 +3,12 @@
   <div class="container">
     <div class="cp-pill-shell">
       <a class="cp-pill-brand" href="{{ url_for('home') }}">
-        <svg class="cp-pill-mark" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M5 20V14M9.5 22V8M14 19V11M18.5 23V6M23 18V12" stroke="#141517" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+        <span class="cp-pill-icon-tile" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M5 17L10 11L14 14L19 7" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15 7H19V11" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
         <span class="cp-pill-wordmark">CareerPath</span>
       </a>
 
@@ -54,7 +57,9 @@
               </div>
             </div>
 
-            <a class="cp-pill-link {% if request.endpoint == 'admin' %}active{% endif %}" href="{{ url_for('admin') }}">Admin</a>
+            <a class="cp-pill-cta" href="{{ url_for('admin') }}">
+              <i class="bi bi-speedometer2"></i> Admin
+            </a>
           {% else %}
             <a class="cp-pill-link {% if request.endpoint in ['careers_directory', 'career_detail'] %}active{% endif %}" href="{{ url_for('careers_directory') }}">Explore</a>
 
@@ -94,7 +99,9 @@
               </div>
             </div>
 
-            <a class="cp-pill-link {% if request.endpoint == 'dash' %}active{% endif %}" href="{{ url_for('dash') }}">Dashboard</a>
+            <a class="cp-pill-cta" href="{{ url_for('dash') }}">
+              <i class="bi bi-grid"></i> Dashboard
+            </a>
           {% endif %}
         {% else %}
           <a class="cp-pill-link {% if request.endpoint in ['careers_directory', 'career_detail'] %}active{% endif %}" href="{{ url_for('careers_directory') }}">Explore</a>
@@ -143,7 +150,9 @@
             </div>
           </div>
 
-          <a class="cp-pill-link {% if request.endpoint == 'register' %}active{% endif %}" href="{{ url_for('register') }}">Get Started</a>
+          <a class="cp-pill-cta" href="{{ url_for('register') }}">
+            <i class="bi bi-compass"></i> Get Started
+          </a>
         {% endif %}
       </div>
     </div>

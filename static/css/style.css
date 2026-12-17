@@ -141,13 +141,13 @@ a:hover {
   color: var(--color-cloud);
 }
 
-/* Floating Frosted-Silver Pill Navbar + Stacked Card Dropdowns */
+/* Centered Top-Docked Black Pill Navbar + Stacked Card Dropdowns */
 .cp-navbar.cp-pill-navbar,
 .cp-pill-navbar {
   position: sticky;
   top: 0;
   z-index: 1040;
-  padding: 16px 0 8px;
+  padding: 0 0 8px;
   background: transparent;
   border-bottom: 0;
   backdrop-filter: none;
@@ -157,7 +157,7 @@ a:hover {
 
 .cp-pill-navbar .container {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
 }
 
 .cp-pill-shell {
@@ -165,31 +165,36 @@ a:hover {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 28px;
-  padding: 9px 22px 9px 18px;
-  border-radius: 18px;
-  background: rgba(214, 217, 220, 0.88);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  gap: 26px;
+  padding: 10px 14px 10px 20px;
+  border-radius: 0 0 22px 22px;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 0;
 }
 
 .cp-pill-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   text-decoration: none;
-  color: #141517;
+  color: #ffffff;
   flex-shrink: 0;
 }
 
 .cp-pill-brand:hover {
-  color: #000000;
+  color: #ffffff;
 }
 
-.cp-pill-mark {
-  width: 24px;
-  height: 24px;
+.cp-pill-icon-tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #5ea2ff 0%, #1043e8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   flex-shrink: 0;
 }
 
@@ -198,13 +203,13 @@ a:hover {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: #141517;
+  color: #ffffff;
 }
 
 .cp-pill-links {
   display: inline-flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
 }
 
 .cp-pill-link {
@@ -214,7 +219,7 @@ a:hover {
   font-family: var(--font-sans);
   font-size: 13.5px;
   font-weight: 400;
-  color: #4b4d50;
+  color: #9f9fa0;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -224,8 +229,29 @@ a:hover {
 .cp-pill-link:hover,
 .cp-pill-link.active,
 .cp-pill-dropdown.is-open > .cp-pill-trigger {
-  color: #141517;
+  color: #ffffff;
+}
+
+.cp-pill-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #ffffff;
+  color: #000000;
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.16s ease;
+}
+
+.cp-pill-cta:hover {
+  color: #000000;
+  opacity: 0.88;
 }
 
 .cp-pill-dropdown {
@@ -270,11 +296,11 @@ a:hover {
   gap: 14px;
   padding: 8px 16px 8px 8px;
   border-radius: 14px;
-  background: rgba(214, 217, 220, 0.92);
+  background: rgba(18, 19, 21, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  color: #141517;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
   font-family: var(--font-sans);
   font-size: 13.5px;
   font-weight: 400;
@@ -283,8 +309,8 @@ a:hover {
 }
 
 .cp-pill-stack-card:hover {
-  background: rgba(234, 236, 239, 0.97);
-  color: #000000;
+  background: rgba(46, 46, 46, 0.96);
+  color: #ffffff;
   transform: translateX(2px);
 }
 
@@ -322,9 +348,9 @@ a:hover {
 
 .cp-pill-mobile-toggle {
   background: transparent;
-  border: 1px solid rgba(20, 21, 23, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 8px;
-  color: #141517;
+  color: #ffffff;
   padding: 4px 8px;
   font-size: 18px;
   line-height: 1;
@@ -336,6 +362,7 @@ a:hover {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
+    border-radius: 0 0 18px 18px;
   }
   .cp-pill-links {
     display: none;
@@ -344,7 +371,7 @@ a:hover {
     align-items: stretch;
     gap: 6px;
     padding-top: 8px;
-    border-top: 1px solid rgba(20, 21, 23, 0.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
   .cp-pill-links.is-open {
     display: flex;
@@ -356,6 +383,10 @@ a:hover {
   .cp-pill-link {
     text-align: left;
     padding: 8px 6px;
+  }
+  .cp-pill-cta {
+    justify-content: center;
+    margin-top: 4px;
   }
   .cp-pill-menu {
     position: static;

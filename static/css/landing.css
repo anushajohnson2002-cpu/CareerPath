@@ -74,7 +74,7 @@ body.cp-landing .cp-sans-title {
   border-bottom: 0;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  padding: 16px 0 8px;
+  padding: 0 0 8px;
 }
 
 .cp-landing-nav .navbar-toggler {

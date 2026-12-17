@@ -25,10 +25,13 @@ class PillNavbarTests(unittest.TestCase):
             self.assertIn('cp-pill-dropdown', html)
             self.assertIn('cp-pill-stack-card', html)
             self.assertIn('cp-pill-thumb', html)
+            self.assertIn('cp-pill-cta', html)
 
-    def test_pill_navbar_css_defines_frosted_silver_pill_and_dark_ink(self):
+    def test_pill_navbar_css_defines_centered_black_dock_and_white_cta(self):
         css = (ROOT / 'static' / 'css' / 'style.css').read_text(encoding='utf-8')
         self.assertIn('.cp-pill-shell', css)
         self.assertIn('.cp-pill-stack-card', css)
+        self.assertIn('.cp-pill-cta', css)
+        self.assertIn('justify-content: center', css)
+        self.assertIn('border-radius: 0 0 22px 22px', css)
         self.assertIn('backdrop-filter: blur(20px)', css)
-        self.assertIn('#141517', css)
