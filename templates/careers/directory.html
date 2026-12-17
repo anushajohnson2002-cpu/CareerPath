@@ -20,7 +20,7 @@
               <i class="bi bi-check-circle me-1"></i>Current: {{ current_career.name }}
             </a>
           {% else %}
-            <a class="btn btn-light fw-semibold" href="{{ url_for('setup') }}"><i class="bi bi-sliders me-1"></i>Career &amp; Skill Setup</a>
+            <a class="btn btn-cp-primary" href="{{ url_for('setup') }}"><i class="bi bi-sliders me-1"></i>Career &amp; Skill Setup</a>
           {% endif %}
         {% elif not session.get('uid') %}
           <a class="btn btn-cp-teal" href="{{ url_for('register') }}">Create Student Account</a>
@@ -35,7 +35,7 @@
       <div class="col-lg-4">
         <label class="form-label small fw-semibold" for="dir-q">Search</label>
         <div class="input-group">
-          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <span class="input-group-text border-end-0"><i class="bi bi-search"></i></span>
           <input class="form-control border-start-0" id="dir-q" type="search" name="q" value="{{ q }}" placeholder="Search careers, job titles or skills...">
         </div>
       </div>
@@ -118,18 +118,18 @@
       {% set reqs = skills_map.get(ca.id, []) %}
       {% set is_selected = current_career and current_career.id == ca.id %}
       <div class="col-md-6 col-lg-4">
-        <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column {% if is_selected %}border-primary border-2{% endif %}">
+        <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column {% if is_selected %}border-white{% endif %}">
           <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
             <span class="cp-skill-pill cp-skill-pill-teal">{{ ca.category }}</span>
             {% if is_selected %}
               <span class="cp-status cp-status-met"><i class="bi bi-check2"></i> Selected</span>
             {% elif ca.education_level %}
-              <span class="badge text-bg-light border text-secondary">{{ ca.education_level }}</span>
+              <span class="cp-skill-pill">{{ ca.education_level }}</span>
             {% endif %}
           </div>
 
           <h4 class="h5 mb-2">
-            <a class="text-decoration-none" style="color: var(--cp-navy-deep);" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
+            <a class="text-decoration-none text-white" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
           </h4>
           <p class="text-muted small mb-3">
             {{ ca.description[:150] }}{% if ca.description|length > 150 %}...{% endif %}
@@ -137,13 +137,13 @@
 
           {% if reqs %}
             <div class="mb-3">
-              <div class="small fw-semibold text-secondary mb-1">Key Skills</div>
+              <div class="cp-mono-label mb-1">Key Skills</div>
               <div class="d-flex flex-wrap gap-1">
                 {% for r in reqs[:4] %}
                   <span class="cp-skill-pill">{{ r.name }}</span>
                 {% endfor %}
                 {% if ca.skill_cnt > 4 %}
-                  <span class="badge text-bg-light border text-muted">+{{ ca.skill_cnt - 4 }} more</span>
+                  <span class="cp-skill-pill">+{{ ca.skill_cnt - 4 }} more</span>
                 {% endif %}
               </div>
             </div>

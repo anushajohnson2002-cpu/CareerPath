@@ -30,35 +30,35 @@
       {% if is_admin %}
         <div class="d-grid gap-3 my-3">
           <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);">
-            <div class="fw-semibold mb-1"><i class="bi bi-briefcase me-2 text-info"></i>Career &amp; Skill Governance</div>
+            <div class="fw-semibold mb-1"><i class="bi bi-briefcase me-2"></i>Career &amp; Skill Governance</div>
             <div class="small text-light text-opacity-75">Add and edit O*NET or custom career profiles and required proficiency levels.</div>
           </div>
-          <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);">
-            <div class="fw-semibold mb-1"><i class="bi bi-ui-checks-grid me-2 text-info"></i>Assessment &amp; Course Bank</div>
+          <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);">
+            <div class="fw-semibold mb-1"><i class="bi bi-ui-checks-grid me-2"></i>Assessment &amp; Course Bank</div>
             <div class="small text-light text-opacity-75">Curate verified MCQ questions and external learning resources for students.</div>
           </div>
-          <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);">
-            <div class="fw-semibold mb-1"><i class="bi bi-shield-check me-2 text-info"></i>Role-Protected Access</div>
+          <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);">
+            <div class="fw-semibold mb-1"><i class="bi bi-shield-check me-2"></i>Role-Protected Access</div>
             <div class="small text-light text-opacity-75">Only administrator accounts can sign in here; public registration is student-only.</div>
           </div>
         </div>
       {% else %}
         <div class="my-3">
           <svg viewBox="0 0 420 220" class="w-100 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect x="8" y="12" width="404" height="196" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)"/>
-            <rect x="30" y="36" width="170" height="72" rx="14" fill="rgba(255,255,255,0.95)"/>
-            <text x="46" y="64" fill="#0F172A" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13" font-weight="700">1. Skill Assessment</text>
-            <text x="46" y="85" fill="#475569" font-family="Inter, sans-serif" font-size="11">MCQ proficiency 0–5</text>
+            <rect x="8" y="12" width="404" height="196" rx="20" fill="#0F1011" fill-opacity="0.88" stroke="rgba(255,255,255,0.14)"/>
+            <rect x="30" y="36" width="170" height="72" rx="14" fill="#2E2E2E" stroke="rgba(255,255,255,0.08)"/>
+            <text x="46" y="64" fill="#FFFFFF" font-family="DM Serif Display, Georgia, serif" font-size="14">1. Skill Assessment</text>
+            <text x="46" y="85" fill="#9F9FA0" font-family="Inter, sans-serif" font-size="11">MCQ proficiency 0–5</text>
 
-            <rect x="220" y="36" width="170" height="72" rx="14" fill="rgba(255,255,255,0.95)"/>
-            <text x="236" y="64" fill="#0F172A" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13" font-weight="700">2. Gap Analysis</text>
-            <text x="236" y="85" fill="#475569" font-family="Inter, sans-serif" font-size="11">Met · Weak · Missing</text>
+            <rect x="220" y="36" width="170" height="72" rx="14" fill="#2E2E2E" stroke="rgba(255,255,255,0.08)"/>
+            <text x="236" y="64" fill="#FFFFFF" font-family="DM Serif Display, Georgia, serif" font-size="14">2. Gap Analysis</text>
+            <text x="236" y="85" fill="#9F9FA0" font-family="Inter, sans-serif" font-size="11">Met · Weak · Missing</text>
 
-            <rect x="30" y="124" width="360" height="64" rx="14" fill="#11193D" stroke="rgba(94,234,212,0.35)"/>
-            <circle cx="58" cy="156" r="14" fill="#0D9488"/>
-            <path d="M52 156L56 160L64 152" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <text x="84" y="152" fill="#FFFFFF" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13" font-weight="700">3. Personalised Learning Roadmap</text>
-            <text x="84" y="170" fill="#99F6E4" font-family="Inter, sans-serif" font-size="11">TF-IDF course matching &amp; status tracking</text>
+            <rect x="30" y="124" width="360" height="64" rx="14" fill="#090A0B" stroke="rgba(0,179,221,0.45)"/>
+            <circle cx="58" cy="156" r="14" fill="#2E2E2E" stroke="#00B3DD"/>
+            <path d="M52 156L56 160L64 152" stroke="#00B3DD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="84" y="152" fill="#FFFFFF" font-family="DM Serif Display, Georgia, serif" font-size="15">3. Personalised Learning Roadmap</text>
+            <text x="84" y="170" fill="#9F9FA0" font-family="Inter, sans-serif" font-size="11">TF-IDF course matching &amp; status tracking</text>
           </svg>
         </div>
       {% endif %}
@@ -72,8 +72,8 @@
     <div class="col-lg-6 cp-auth-form-panel">
       <div class="cp-auth-card">
         <div class="mb-4 text-center text-lg-start">
-          <div class="mb-3">{{ brand_logo('dark', 'md') }}</div>
-          <div class="d-inline-flex align-items-center gap-2 mb-2 px-3 py-1 rounded-pill {{ 'bg-primary bg-opacity-10 text-primary' if not is_admin else 'bg-dark bg-opacity-10 text-dark' }} small fw-semibold">
+          <div class="mb-3">{{ brand_logo('light', 'md') }}</div>
+          <div class="cp-eyebrow mb-2">
             <i class="bi {{ 'bi-shield-lock' if is_admin else 'bi-mortarboard' }}"></i>
             {{ 'Administrator Portal' if is_admin else 'Student Portal' }}
           </div>
@@ -91,7 +91,7 @@
           <div class="mb-3">
             <label class="form-label fw-semibold small" for="login-email">{{ 'Administrator Email' if is_admin else 'Student Email' }}</label>
             <div class="input-group">
-              <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+              <span class="input-group-text border-end-0"><i class="bi bi-envelope"></i></span>
               <input class="form-control border-start-0" id="login-email" type="email" name="email" placeholder="{{ 'admin@careerpath.local' if is_admin else 'you@example.com' }}" required autofocus>
             </div>
           </div>
@@ -99,9 +99,9 @@
           <div class="mb-3">
             <label class="form-label fw-semibold small" for="login-password">Password</label>
             <div class="input-group">
-              <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
+              <span class="input-group-text border-end-0"><i class="bi bi-lock"></i></span>
               <input class="form-control border-start-0 border-end-0" id="login-password" type="password" name="password" placeholder="Enter your password" required>
-              <button class="btn btn-outline-secondary border-start-0 bg-light text-muted" type="button" data-toggle-password="login-password" aria-label="Show password">
+              <button class="btn btn-cp-outline border-start-0" type="button" data-toggle-password="login-password" aria-label="Show password">
                 <i class="bi bi-eye"></i>
               </button>
             </div>
@@ -120,19 +120,19 @@
         </form>
 
         {% if is_admin %}
-          <div class="p-3 rounded-3 bg-light border small text-muted mb-3">
-            <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1 text-primary"></i>Restricted Portal</div>
+          <div class="cp-dark-inset p-3 small mb-3">
+            <div class="fw-semibold text-white mb-1"><i class="bi bi-info-circle me-1"></i>Restricted Portal</div>
             Admin accounts cannot be created through public registration. Demo admin: <code>admin@careerpath.local</code> / <code>Admin@123</code>
           </div>
           <div class="text-center small text-muted">
-            Are you a student? <a class="fw-semibold text-decoration-none" style="color: var(--cp-indigo);" href="{{ url_for('student_login') }}">Go to Student Login</a>
+            Are you a student? <a class="fw-semibold text-decoration-none text-white" href="{{ url_for('student_login') }}">Go to Student Login</a>
           </div>
         {% else %}
           <div class="text-center small text-muted mb-3">
-            New to CareerPath? <a class="fw-semibold text-decoration-none" style="color: var(--cp-indigo);" href="{{ url_for('register') }}">Create a student account</a>
+            New to CareerPath? <a class="fw-semibold text-decoration-none text-white" href="{{ url_for('register') }}">Create a student account</a>
           </div>
           <div class="text-center small text-muted pt-2 border-top">
-            Administrator? <a class="fw-semibold text-decoration-none text-secondary" href="{{ url_for('admin_login') }}">Sign in via Admin Login</a>
+            Administrator? <a class="fw-semibold text-decoration-none text-white" href="{{ url_for('admin_login') }}">Sign in via Admin Login</a>
           </div>
         {% endif %}
       </div>

@@ -4,7 +4,7 @@
 {% block content %}
 <div class="container py-4 py-lg-5">
   <div class="mb-3">
-    <a class="text-decoration-none small fw-semibold" style="color: var(--cp-indigo);" href="{{ url_for('careers_directory', category=career.category) }}">
+    <a class="text-decoration-none small fw-semibold text-white" href="{{ url_for('careers_directory', category=career.category) }}">
       <i class="bi bi-arrow-left me-1"></i>Back to {{ career.category }}
     </a>
   </div>
@@ -36,10 +36,10 @@
             </button>
           </form>
         {% elif session.get('role') == 'admin' %}
-          <a class="btn btn-light fw-semibold" href="{{ url_for('edit_career', cid=career.id) }}"><i class="bi bi-pencil me-1"></i>Edit Career</a>
+          <a class="btn btn-cp-primary" href="{{ url_for('edit_career', cid=career.id) }}"><i class="bi bi-pencil me-1"></i>Edit Career</a>
         {% else %}
           <a class="btn btn-cp-teal btn-lg" href="{{ url_for('student_login') }}">Select This Career</a>
-          <a class="btn btn-outline-light" href="{{ url_for('register') }}">Create Student Account</a>
+          <a class="btn btn-cp-outline" href="{{ url_for('register') }}">Create Student Account</a>
         {% endif %}
       </div>
     </div>
@@ -50,7 +50,7 @@
     <div class="col-lg-8 d-grid gap-4 align-content-start">
       <!-- Responsibilities -->
       <div class="cp-card p-4">
-        <h4 class="h5 mb-3"><i class="bi bi-list-check me-2 text-primary"></i>Key Responsibilities</h4>
+        <h4 class="h5 mb-3"><i class="bi bi-list-check me-2"></i>Key Responsibilities</h4>
         {% if responsibilities %}
           <ul class="mb-0 d-grid gap-2 text-muted small ps-3">
             {% for resp in responsibilities %}
@@ -87,7 +87,7 @@
                 {% for s in skills %}
                   <tr>
                     <td class="fw-semibold">{{ s.name }}</td>
-                    <td><span class="fw-bold" style="color: var(--cp-indigo);">{{ s.required }}/5</span></td>
+                    <td><span class="fw-bold text-white">{{ s.required }}/5</span></td>
                     <td class="small text-muted">
                       {% if s.source == 'onet' and (s.importance is not none or s.onet_level is not none) %}
                         O*NET IM {{ '%.2f'|format(s.importance) if s.importance is not none else '—' }}/5
@@ -101,7 +101,7 @@
                       {% endif %}
                     </td>
                     <td>
-                      <span class="badge rounded-pill {{ 'text-bg-danger bg-opacity-10 text-danger' if s.priority == 'High' else ('text-bg-primary bg-opacity-10 text-primary' if s.priority == 'Medium' else 'text-bg-light text-secondary border') }}">
+                      <span class="cp-status {{ 'cp-status-missing' if s.priority == 'High' else ('cp-status-weak' if s.priority == 'Medium' else 'cp-status-pending') }}">
                         {{ s.priority }}
                       </span>
                     </td>
@@ -121,8 +121,8 @@
               </tbody>
             </table>
           </div>
-          <div class="p-3 bg-light border-top small text-muted">
-            <i class="bi bi-info-circle me-1 text-primary"></i>
+          <div class="cp-dark-inset rounded-0 border-0 border-top p-3 small text-muted">
+            <i class="bi bi-info-circle me-1 text-white"></i>
             <strong>Proficiency Scale Note:</strong> Required levels (1–5) are CareerPath's estimated targets for skill gap analysis. When sourced from O*NET, raw O*NET <em>Importance (1.00–5.00)</em> and <em>Level (0.00–7.00)</em> are shown separately alongside the rounded 1–5 mapping.
           </div>
         {% else %}
@@ -157,18 +157,18 @@
     <!-- Right Column: Assessments, Recommended Courses, Search Aliases -->
     <div class="col-lg-4 d-grid gap-4 align-content-start">
       <div class="cp-card p-4">
-        <h5 class="mb-2"><i class="bi bi-ui-checks-grid me-2 text-primary"></i>Relevant Assessments</h5>
+        <h5 class="mb-2"><i class="bi bi-ui-checks-grid me-2"></i>Relevant Assessments</h5>
         {% set testable = skills|selectattr('question_cnt', 'gt', 0)|list %}
         {% if testable %}
           <p class="small text-muted mb-3">Curated MCQ assessments available for skills in this career:</p>
           <div class="d-grid gap-2">
             {% for ts in testable %}
-              <div class="p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
-                <span class="small fw-semibold">{{ ts.name }}</span>
+              <div class="cp-dark-inset p-2 px-3 d-flex justify-content-between align-items-center">
+                <span class="small fw-semibold text-white">{{ ts.name }}</span>
                 {% if session.get('role') == 'student' and ts.id in selected_skill_ids %}
                   <a class="btn btn-sm btn-cp-primary" href="{{ url_for('test', sid=ts.id) }}">Start</a>
                 {% else %}
-                  <span class="small text-muted">{{ ts.question_cnt }} Qs</span>
+                  <span class="cp-mono-label">{{ ts.question_cnt }} Qs</span>
                 {% endif %}
               </div>
             {% endfor %}
@@ -181,13 +181,13 @@
       </div>
 
       <div class="cp-card p-4">
-        <h5 class="mb-3"><i class="bi bi-play-btn me-2 text-primary"></i>Recommended Courses</h5>
+        <h5 class="mb-3"><i class="bi bi-play-btn me-2"></i>Recommended Courses</h5>
         {% if related_courses %}
           <div class="d-grid gap-2">
             {% for rc in related_courses %}
-              <div class="p-3 rounded-3 bg-light border">
-                <div class="fw-semibold small">{{ rc.title }}</div>
-                <div class="small text-muted mb-2">{{ rc.skill }} · {{ rc.platform }} · {{ rc.level }}</div>
+              <div class="cp-dark-inset p-3">
+                <div class="fw-semibold small text-white">{{ rc.title }}</div>
+                <div class="small text-muted mb-2">{{ rc.skill }} &middot; {{ rc.platform }} &middot; {{ rc.level }}</div>
                 <a class="btn btn-sm btn-cp-outline" href="{{ rc.url }}" target="_blank" rel="noopener noreferrer">View Course</a>
               </div>
             {% endfor %}
@@ -199,12 +199,12 @@
 
       {% if alt_titles %}
         <div class="cp-card p-4">
-          <h5 class="mb-2"><i class="bi bi-search me-2 text-primary"></i>Search Aliases ({{ alt_titles|length }})</h5>
+          <h5 class="mb-2"><i class="bi bi-search me-2"></i>Search Aliases ({{ alt_titles|length }})</h5>
           <p class="small text-muted mb-3">Alternate titles that also match this career in search:</p>
           <input type="search" class="form-control form-control-sm mb-3" id="alt-filter" placeholder="Filter aliases...">
           <div class="d-flex flex-wrap gap-1" id="alt-list" style="max-height: 260px; overflow-y: auto;">
             {% for at in alt_titles %}
-              <span class="badge text-bg-light border text-dark fw-normal py-1 px-2" data-filter-item="{{ at.title|lower }}">
+              <span class="cp-skill-pill py-1 px-2" data-filter-item="{{ at.title|lower }}">
                 {{ at.title }}
               </span>
             {% endfor %}

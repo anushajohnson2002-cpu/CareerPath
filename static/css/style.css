@@ -333,6 +333,33 @@ a:hover {
   border-color: rgba(0, 179, 221, 0.3);
 }
 
+.cp-filter-pill {
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-cloud);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.42rem 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.cp-filter-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--color-pure);
+}
+
+.cp-filter-pill.active {
+  background: var(--color-pure);
+  border-color: var(--color-pure);
+  color: var(--color-void);
+}
+
 /* Icon Boxes */
 .cp-icon-box {
   width: 46px;
