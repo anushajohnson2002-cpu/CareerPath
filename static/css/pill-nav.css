@@ -97,22 +97,25 @@
 .pill-nav__logo {
   position: relative;
   z-index: 2;
-  display: inline-grid;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  place-items: center;
-  width: var(--pn-h);
+  width: auto;
   height: var(--pn-h);
   border-radius: 999px;
 }
 
 .pill-nav__logo-link {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 100%;
+  padding: 0 15px 0 8px;
   border-radius: inherit;
   color: var(--pn-strong);
   text-decoration: none;
+  white-space: nowrap;
   outline: none;
 }
 
@@ -125,14 +128,34 @@
 .pill-nav__mark {
   display: grid;
   place-items: center;
-  width: var(--pn-mark);
-  height: var(--pn-mark);
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.pill-nav__logo-link:hover .pill-nav__mark {
+  transform: scale(1.06);
 }
 
 .pill-nav__mark svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.pill-nav__brand-name {
+  font-family: var(--font-display, 'DM Serif Display', Georgia, serif);
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.pill-nav__brand-name span {
+  font-style: italic;
+  color: rgba(244, 244, 245, 0.85);
 }
 
 .pill-nav__bar {

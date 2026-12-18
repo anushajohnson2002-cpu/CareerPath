@@ -199,7 +199,8 @@
       var height = readVar(root, '--pn-h');
       var pad = readVar(root, '--pn-pad');
       var gap = readVar(root, '--pn-gap');
-      var need = (logo ? height + gap : 0) + listWidth + pad * 2;
+      var logoWidth = logo ? (logo.offsetWidth || height) : 0;
+      var need = (logoWidth ? logoWidth + gap : 0) + listWidth + pad * 2;
       var nextCollapsed = need > available + 0.5;
       root.toggleAttribute('data-collapsed', nextCollapsed);
       if (bar) bar.style.display = nextCollapsed ? 'none' : '';
@@ -251,9 +252,9 @@
     if (logoLink && mark) {
       logoLink.addEventListener('pointerenter', function (event) {
         if (event.pointerType === 'touch' || reduce || !mark.animate || mark.getAnimations().length) return;
-        mark.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
-          duration: 900,
-          easing: 'cubic-bezier(0.65, 0, 0.25, 1)'
+        mark.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], {
+          duration: 320,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
         });
       });
     }

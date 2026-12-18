@@ -25,21 +25,24 @@ ROOT = Path(__file__).resolve().parent
 ARCHIVE_DB = ROOT / 'backups' / 'career_learning.db'
 
 CATEGORIES = [
-    'Technology and IT',
-    'Healthcare and Medicine',
-    'Engineering and Architecture',
-    'Business and Finance',
-    'Education and Research',
-    'Law and Public Services',
-    'Arts, Media and Design',
-    'Science',
-    'Agriculture and Environment',
-    'Manufacturing',
-    'Construction',
-    'Sales and Marketing',
-    'Hospitality and Tourism',
-    'Transportation and Logistics',
-    'Other professional and technical occupations',
+    'IT & Technology Careers',
+    'QA & Software Testing',
+    'Data Science & Analytics',
+    'AI & Machine Learning',
+    'Cloud, DevOps & Infrastructure',
+    'Cybersecurity & Networking',
+    'UI/UX & Creative Design',
+    'IT Management & Product',
+    'Human Resources & Administration',
+    'Finance & Accounting',
+    'Sales & Business Development',
+    'Marketing & Digital Marketing',
+    'Customer Support & Operations',
+    'Business Process Outsourcing (BPO) & KPO',
+    'Supply Chain & Logistics',
+    'Legal, Compliance & Risk',
+    'Healthcare & Life Sciences Corporate Jobs',
+    'Other Corporate Careers',
 ]
 
 EDUCATION_CATEGORY_LABELS = {
@@ -72,69 +75,49 @@ def norm(s):
 
 
 def classify_category(onet_code, title):
-    """Map an O*NET-SOC code and occupation title into one of the 15 CareerPath categories."""
+    """Map an O*NET or curated corporate/IT occupation into one of the 18 CareerPath categories."""
     c = (onet_code or '').strip()
     t = (title or '').lower()
     major = c[:2] if len(c) >= 2 and c[:2].isdigit() else ''
 
-    tech_keywords = (
-        'software', 'computer', 'web developer', 'database', 'network ',
-        'cybersecurity', 'information security', 'cloud', 'it ', 'data scientist',
-        'data analyst', 'python developer', 'bioinformatics', 'health informatics',
-        'telecommunications', 'robotics', 'programmer',
-    )
-    if any(k in t for k in tech_keywords) and major in ('', '11', '13', '15', '43', '49'):
-        return 'Technology and IT'
-    if major == '15':
-        return 'Technology and IT'
-    if major in ('29', '31') or (
-        major in ('', '11', '21')
-        and any(k in t for k in ('medical', 'health services manager', 'nurse', 'therapist', 'clinical', 'pharmac', 'dental', 'physician', 'surgeon', 'veterinar'))
-    ):
-        return 'Healthcare and Medicine'
-    if major == '17' or (major in ('', '11') and ('architect' in t or 'engineering manager' in t)):
-        return 'Engineering and Architecture'
-    if major == '41' or (
-        major in ('', '11', '13')
-        and any(k in t for k in ('marketing', 'advertising', 'sales', 'public relations', 'fundrais', 'market research', 'merchandis', 'real estate broker', 'real estate sales'))
-    ):
-        return 'Sales and Marketing'
-    if major == '45' or (
-        major in ('', '11', '13', '19', '37')
-        and any(k in t for k in ('environment', 'sustainability', 'conservation', 'forestry', 'agricult', 'soil', 'farm', 'fish', 'horticult', 'landscap', 'hydrolog', 'climate', 'natural resources', 'wildlife', 'zoolog', 'botan', 'logging'))
-    ):
-        return 'Agriculture and Environment'
-    if major == '25' or (major in ('', '11') and 'education' in t):
-        return 'Education and Research'
-    if major == '19':
-        return 'Science'
-    if major in ('21', '23', '33', '55') or (
-        major in ('', '11')
-        and any(k in t for k in ('legislator', 'emergency management', 'social and community', 'postmaster'))
-    ):
-        return 'Law and Public Services'
-    if major == '27':
-        return 'Arts, Media and Design'
-    if major == '47' or (major in ('', '11') and 'construction' in t):
-        return 'Construction'
-    if major in ('35', '39') or (
-        major in ('', '11')
-        and any(k in t for k in ('lodging', 'food service', 'entertainment', 'gaming', 'gambling', 'spa'))
-    ):
-        return 'Hospitality and Tourism'
-    if major == '53' or (
-        major in ('', '11', '13', '43', '49')
-        and any(k in t for k in ('logistic', 'transportation', 'supply chain', 'shipping', 'freight', 'aviation', 'pilot', 'dispatch', 'cargo', 'rail', 'maritime', 'air traffic'))
-    ):
-        return 'Transportation and Logistics'
-    if major in ('49', '51') or (
-        major in ('', '11')
-        and any(k in t for k in ('industrial production', 'manufacturing', 'quality control'))
-    ):
-        return 'Manufacturing'
-    if major in ('', '11', '13', '43'):
-        return 'Business and Finance'
-    return 'Other professional and technical occupations'
+    if any(k in t for k in ('qa ', 'quality assurance', 'software quality', 'tester', 'test engineer', 'test lead', 'sdet', 'selenium', 'playwright', 'testing')):
+        return 'QA & Software Testing'
+    if any(k in t for k in ('cyber', 'security analyst', 'security engineer', 'security architect', 'penetration', 'ethical hacker', 'soc analyst', 'forensic', 'information security', 'it auditor', 'network administrator', 'network engineer', 'network security', 'network architect', 'network support', 'telecommunications')):
+        return 'Cybersecurity & Networking'
+    if any(k in t for k in ('ai ', 'artificial intelligence', 'machine learning', 'deep learning', 'nlp', 'computer vision', 'prompt engineer', 'generative ai', 'research scientist')):
+        return 'AI & Machine Learning'
+    if any(k in t for k in ('cloud', 'aws', 'azure', 'devops', 'sre', 'site reliability', 'system administrator', 'systems administrator', 'linux administrator', 'database administrator', 'web administrator', 'user support', 'solutions architect', 'infrastructure')):
+        return 'Cloud, DevOps & Infrastructure'
+    if any(k in t for k in ('data ', 'database architect', 'data scientist', 'data analyst', 'business intelligence', 'power bi', 'tableau', 'sql developer', 'big data', 'statistician', 'biostatistician', 'bioinformatics', 'operations research', 'gis', 'geographic information')):
+        if any(k in t for k in ('clinical data', 'health informatics', 'healthcare business')):
+            return 'Healthcare & Life Sciences Corporate Jobs'
+        return 'Data Science & Analytics'
+    if any(k in t for k in ('ui ', 'ux ', 'ui/ux', 'designer', 'video editor', 'animator', 'art director', 'photographer', 'film and video')):
+        return 'UI/UX & Creative Design'
+    if any(k in t for k in ('product manager', 'product owner', 'scrum master', 'it business analyst', 'project manager', 'delivery manager', 'program manager', 'technical lead', 'it consultant', 'systems manager', 'systems analyst')):
+        return 'IT Management & Product'
+    if major == '15' or any(k in t for k in ('software', 'developer', 'programmer', 'frontend', 'backend', 'full stack', 'mobile app', 'web dev', 'java ', 'python ', '.net', 'php', 'embedded', 'blockchain', 'computer hardware', 'computer systems engineer')):
+        return 'IT & Technology Careers'
+
+    if any(k in t for k in ('medical coder', 'medical billing', 'medical record', 'health information', 'clinical ', 'pharmacovigilance', 'healthcare ', 'regulatory affairs')):
+        return 'Healthcare & Life Sciences Corporate Jobs'
+    if any(k in t for k in ('bpo', 'kpo', 'data entry', 'document verification', 'claims ', 'insurance ', 'transaction processing', 'process executive', 'process associate', 'voice process', 'non-voice', 'chat support')):
+        return 'Business Process Outsourcing (BPO) & KPO'
+    if any(k in t for k in ('human resources', 'hr ', 'recruiter', 'talent acquisition', 'payroll executive', 'training and development', 'training & development', 'employee relations', 'compensation', 'labor relations', 'admin executive', 'administrative services', 'office administrator', 'facilities manager')):
+        return 'Human Resources & Administration'
+    if major == '23' or any(k in t for k in ('legal', 'lawyer', 'paralegal', 'compliance', 'risk ', 'audit', 'governance', 'contract manager', 'loss prevention')):
+        return 'Legal, Compliance & Risk'
+    if any(k in t for k in ('supply chain', 'logistics', 'logistician', 'procurement', 'purchase', 'purchasing', 'buyer', 'inventory', 'warehouse', 'customs broker')):
+        return 'Supply Chain & Logistics'
+    if any(k in t for k in ('accountant', 'accounts', 'financial', 'finance', 'treasurer', 'controller', 'tax ', 'payroll analyst', 'investment', 'banking', 'budget analyst', 'credit', 'loan', 'bookkeep', 'billing clerk', 'brokerage', 'underwriter', 'actuar')):
+        return 'Finance & Accounting'
+    if major == '41' or any(k in t for k in ('sales', 'business development', 'account manager', 'key account', 'relationship manager', 'fundrais')):
+        return 'Sales & Business Development'
+    if any(k in t for k in ('marketing', 'seo', 'social media', 'content marketing', 'brand manager', 'market research', 'advertising', 'public relations', 'online merchant')):
+        return 'Marketing & Digital Marketing'
+    if any(k in t for k in ('customer support', 'customer success', 'customer service', 'technical support', 'operations executive', 'operations manager', 'operations coordinator', 'general and operations')):
+        return 'Customer Support & Operations'
+    return 'Other Corporate Careers'
 
 
 def read_rows(path):

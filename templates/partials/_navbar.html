@@ -38,18 +38,19 @@
       ]
     } %}
   {% else %}
+    {% set active_cid = session.get('active_career_id') %}
     {% set nav_items = [
-      {'label': 'Dashboard', 'href': url_for('dash'), 'active': request.endpoint == 'dash'},
-      {'label': 'My Learning', 'submenu': 'learning', 'active': request.endpoint in ['setup', 'assess', 'test', 'results', 'roadmap']},
+      {'label': 'Dashboard', 'href': url_for('dash'), 'active': request.endpoint in ['dash', 'career_workspace']},
       {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
+      {'label': 'My Learning', 'submenu': 'learning', 'active': request.endpoint in ['setup', 'assess', 'test', 'results', 'roadmap']},
       {'label': session.get('name', 'Student').split()[0], 'submenu': 'account', 'active': false}
     ] %}
     {% set submenus = {
       'learning': [
-        {'label': 'Goal & Skills', 'href': url_for('setup'), 'active': request.endpoint == 'setup'},
-        {'label': 'Skill Tests', 'href': url_for('assess'), 'active': request.endpoint in ['assess', 'test']},
-        {'label': 'Gap Report', 'href': url_for('results'), 'active': request.endpoint == 'results'},
-        {'label': 'My Roadmap', 'href': url_for('roadmap'), 'active': request.endpoint == 'roadmap'}
+        {'label': 'Goal & Skills', 'href': url_for('setup', career=active_cid) if active_cid else url_for('setup'), 'active': request.endpoint == 'setup'},
+        {'label': 'Skill Tests', 'href': url_for('assess', career=active_cid) if active_cid else url_for('assess'), 'active': request.endpoint in ['assess', 'test']},
+        {'label': 'Gap Report', 'href': url_for('results', career=active_cid) if active_cid else url_for('results'), 'active': request.endpoint == 'results'},
+        {'label': 'My Roadmap', 'href': url_for('roadmap', career=active_cid) if active_cid else url_for('roadmap'), 'active': request.endpoint == 'roadmap'}
       ],
       'account': [
         {'label': session.get('name', 'Student'), 'href': url_for('dash'), 'active': false},
@@ -92,10 +93,23 @@
       <span class="pill-nav__logo pill-nav__surface">
         <a href="{{ brand_href }}" class="pill-nav__logo-link" aria-label="CareerPath Home">
           <span class="pill-nav__mark">
-            <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M5 20V14M9.5 22V8M14 19V11M18.5 23V6M23 18V12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="cpNavBrandGrad" x1="4" y1="36" x2="36" y2="4" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1E2B66"/>
+                  <stop offset="55%" stop-color="#4F46E5"/>
+                  <stop offset="100%" stop-color="#0D9488"/>
+                </linearGradient>
+              </defs>
+              <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#cpNavBrandGrad)"/>
+              <path d="M11 29C11 23 18 23 20 18.5C22 14 27 14.5 29 10" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M24.5 10H29.5V15" stroke="#5EEAD4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="11" cy="29" r="2.6" fill="#5EEAD4"/>
+              <path d="M12.5 12.5L17.5 10L22.5 12.5L17.5 15L12.5 12.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+              <path d="M15 14V16.8C15 17.5 16.1 18.2 17.5 18.2C18.9 18.2 20 17.5 20 16.8V14" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
           </span>
+          <span class="pill-nav__brand-name">Career<span>Path</span></span>
         </a>
         <span class="pill-nav__rim"></span>
       </span>

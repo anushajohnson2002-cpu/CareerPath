@@ -3,6 +3,18 @@
 
 {% block content %}
 <div class="container py-4 py-lg-5">
+  <div class="cp-career-switcher mb-4">
+    <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('career_workspace', cid=ca.id) }}">
+      <i class="bi bi-arrow-left me-1"></i>{{ ca.name }} Workspace
+    </a>
+    {% for sc in selected_careers %}
+      <a class="cp-switcher-pill {% if sc.id == ca.id %}is-active{% endif %}" href="{{ url_for('results', career=sc.id) }}">
+        {{ sc.name }}
+      </a>
+    {% endfor %}
+    <a class="cp-switcher-pill ms-auto" href="{{ url_for('dash') }}">All My Careers</a>
+  </div>
+
   <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
     <div>
       <span class="cp-eyebrow cp-eyebrow-teal mb-2">Step 3 · Gap Diagnostics</span>
@@ -13,8 +25,8 @@
       <p class="text-muted mb-0">Comparing your assessed skill levels against required levels for {{ ca.name }}.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-cp-outline" href="{{ url_for('career_detail', cid=ca.id) }}">Career Details</a>
-      <a class="btn btn-cp-primary" href="{{ url_for('roadmap') }}">
+      <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('career_detail', cid=ca.id) }}">Career Details</a>
+      <a class="btn btn-cp-primary text-nowrap" href="{{ url_for('roadmap', career=ca.id) }}">
         Get Learning Roadmap <i class="bi bi-arrow-right ms-1"></i>
       </a>
     </div>
@@ -103,9 +115,9 @@
     </div>
   {% else %}
     <div class="cp-card p-5 text-center">
-      <h5 class="mb-2">No Published Skill Ratings for This Occupation</h5>
+      <h5 class="mb-2">No Skill Benchmarks Mapped Yet</h5>
       <p class="text-muted mx-auto mb-3" style="max-width: 560px;">
-        O*NET does not publish surveyed skill importance ratings for <strong>{{ ca.name }}</strong>. You can choose another occupation from the Career Directory or ask an administrator to map custom skills for this role.
+        No specific skill benchmarks are mapped yet for <strong>{{ ca.name }}</strong>. You can choose another career from the Career Directory or ask an administrator to map skills for this role.
       </p>
       <a class="btn btn-cp-primary" href="{{ url_for('careers_directory') }}">Browse Career Directory</a>
     </div>

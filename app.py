@@ -5,13 +5,13 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from curated_careers import sync_curated_careers
+from curated_careers import CURATED_CAREERS, sync_curated_careers
 from db_compat import IntegrityError, get_connection
 from import_onet import CATEGORIES, EDUCATION_LEVEL_ORDER, classify_category, ensure_schema
 
@@ -83,10 +83,14 @@ def init():
             c.execute('INSERT INTO questions(skill_id,question,a,b,c,d,answer) VALUES(?,?,?,?,?,?,?)', (sid(r.skill), r.question, r.a, r.b, r.c, r.d, r.answer))
     if c.execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 0:
         for r in pd.read_csv(ROOT / 'data/courses.csv').fillna('').itertuples(index=False):
-            c.execute('INSERT INTO courses VALUES(?,?,?,?,?,?,?)', (int(r.course_id), r.title, r.description, r.platform, sid(r.skill), r.level, r.url))
+            c.execute(
+                'INSERT INTO courses(id,title,description,platform,skill_id,level,url) VALUES(?,?,?,?,?,?,?)',
+                (int(r.course_id), r.title, r.description, r.platform, sid(r.skill), r.level, r.url),
+            )
     if not c.execute("SELECT id FROM users WHERE email='admin@careerpath.local'").fetchone():
         c.execute('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)', ('Administrator', 'admin@careerpath.local', generate_password_hash('Admin@123'), 'admin'))
-    sync_curated_careers(c)
+    if c.execute("SELECT COUNT(*) FROM careers WHERE source='curated'").fetchone()[0] < len(CURATED_CAREERS):
+        sync_curated_careers(c)
     c.commit()
     c.close()
 
@@ -118,11 +122,45 @@ def level(score):
     return 0 if score < 20 else 1 if score < 40 else 2 if score < 60 else 3 if score < 75 else 4 if score < 90 else 5
 
 
-def career_for(c, u):
-    return c.execute(
-        'SELECT ca.* FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=? ORDER BY sc.id DESC LIMIT 1',
+def careers_for(c, u):
+    rows = c.execute(
+        '''
+        SELECT ca.*, sc.id AS selection_id
+        FROM student_career sc
+        JOIN careers ca ON ca.id = sc.career_id
+        WHERE sc.user_id = ? AND COALESCE(ca.is_active, 1) = 1
+        ORDER BY sc.id DESC
+        ''',
         (u,),
+    ).fetchall()
+    seen = set()
+    unique_rows = []
+    for r in rows:
+        if r['id'] not in seen:
+            seen.add(r['id'])
+            unique_rows.append(r)
+    return unique_rows
+
+
+def career_for(c, u, requested_cid=None):
+    selected = careers_for(c, u)
+    by_id = {ca['id']: ca for ca in selected}
+    if requested_cid and requested_cid in by_id:
+        return by_id[requested_cid]
+    active_cid = session.get('active_career_id')
+    if active_cid and active_cid in by_id:
+        return by_id[active_cid]
+    return selected[0] if selected else None
+
+
+def add_student_career(c, u, cid):
+    existing = c.execute(
+        'SELECT id FROM student_career WHERE user_id=? AND career_id=?',
+        (u, cid),
     ).fetchone()
+    if not existing:
+        c.execute('INSERT INTO student_career(user_id, career_id) VALUES(?,?)', (u, cid))
+    session['active_career_id'] = cid
 
 
 def latest(c, u, s):
@@ -137,7 +175,8 @@ def compute_skill_gaps(c, user_id, career_id):
         FROM career_skills cs
         JOIN skills s ON s.id=cs.skill_id
         WHERE cs.career_id=?
-        ORDER BY CASE cs.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+        ORDER BY CASE WHEN cs.source IN ('curated', 'domain_mapped', 'starter') THEN 0 ELSE 1 END,
+                 CASE cs.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
                  COALESCE(cs.importance, cs.required) DESC,
                  s.name
         ''',
@@ -376,6 +415,7 @@ def home():
         'home.html',
         total_careers=total_careers,
         total_alt_titles=total_alt_titles,
+        total_skills=len(skills),
         cat_counts=cat_counts,
         sample_careers=sample_careers,
         skills=skills,
@@ -414,7 +454,11 @@ def careers_directory():
     education_options = [e for e in EDUCATION_LEVEL_ORDER if e in present_edu]
 
     current_career = None
+    selected_careers = []
+    selected_career_ids = set()
     if session.get('uid') and session.get('role') == 'student':
+        selected_careers = careers_for(c, session['uid'])
+        selected_career_ids = {ca['id'] for ca in selected_careers}
         current_career = career_for(c, session['uid'])
 
     c.close()
@@ -429,6 +473,8 @@ def careers_directory():
         education_options=education_options,
         total_all=total_all,
         current_career=current_career,
+        selected_careers=selected_careers,
+        selected_career_ids=selected_career_ids,
         **result,
     )
 
@@ -483,8 +529,12 @@ def career_detail(cid):
     related_courses = recommend_courses_for_skills(c, [s['name'] for s in skills], career_title=career['name'], limit=6)
 
     is_current = False
+    is_selected = False
     selected_skill_ids = set()
     if session.get('uid') and session.get('role') == 'student':
+        selected_careers = careers_for(c, session['uid'])
+        selected_career_ids = {ca['id'] for ca in selected_careers}
+        is_selected = cid in selected_career_ids
         cur = career_for(c, session['uid'])
         is_current = bool(cur and cur['id'] == cid)
         selected_skill_ids = {
@@ -501,6 +551,7 @@ def career_detail(cid):
         software_skills=software_skills,
         related_courses=related_courses,
         is_current=is_current,
+        is_selected=is_selected,
         selected_skill_ids=selected_skill_ids,
     )
 
@@ -517,12 +568,61 @@ def select_career(cid):
         return redirect(url_for('careers_directory'))
 
     u = session['uid']
-    c.execute('DELETE FROM student_career WHERE user_id=?', (u,))
-    c.execute('INSERT INTO student_career VALUES(?,?)', (u, cid))
+    add_student_career(c, u, cid)
     c.commit()
     c.close()
-    flash(f'Selected target career: {career["name"]}. Choose your current skills to continue.', 'success')
+
+    next_target = request.values.get('next', '').strip()
+    if next_target == 'careers':
+        flash(f'Added {career["name"]} to your selected careers.', 'success')
+        return redirect(
+            url_for(
+                'careers_directory',
+                q=request.values.get('q', ''),
+                category=request.values.get('category', ''),
+                skill=request.values.get('skill', ''),
+                education=request.values.get('education', ''),
+                page=request.values.get('page', 1),
+            )
+        )
+
+    flash(f'Added target career: {career["name"]}. Choose your current skills to continue.', 'success')
     return redirect(url_for('setup', career=cid))
+
+
+@app.route('/student/career/<int:cid>/remove', methods=['POST'])
+@logged
+@role('student')
+def remove_student_career(cid):
+    c = db()
+    u = session['uid']
+    career = c.execute('SELECT name FROM careers WHERE id=?', (cid,)).fetchone()
+    c.execute('DELETE FROM student_career WHERE user_id=? AND career_id=?', (u, cid))
+    c.commit()
+    remaining = careers_for(c, u)
+    c.close()
+
+    if session.get('active_career_id') == cid:
+        if remaining:
+            session['active_career_id'] = remaining[0]['id']
+        else:
+            session.pop('active_career_id', None)
+
+    label = career['name'] if career else 'Career'
+    flash(f'Removed {label} from your selected careers.', 'info')
+
+    if request.values.get('next', '').strip() == 'careers':
+        return redirect(
+            url_for(
+                'careers_directory',
+                q=request.values.get('q', ''),
+                category=request.values.get('category', ''),
+                skill=request.values.get('skill', ''),
+                education=request.values.get('education', ''),
+                page=request.values.get('page', 1),
+            )
+        )
+    return redirect(url_for('dash'))
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -603,18 +703,13 @@ def logout():
     return redirect(url_for('home'))
 
 
-@app.route('/student')
-@logged
-@role('student')
-def dash():
-    c = db()
-    u = session['uid']
-    ca = career_for(c, u)
-    sk = c.execute(
+def _career_workspace_context(c, u, ca, all_sk=None, all_rs=None, all_tracked=None):
+    """Build per-career metrics, gap analysis, assessment status, and course lists."""
+    sk = all_sk if all_sk is not None else c.execute(
         'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
         (u,),
     ).fetchall()
-    rs = c.execute(
+    rs = all_rs if all_rs is not None else c.execute(
         'SELECT s.id,s.name,r.score,r.level FROM results r JOIN skills s ON s.id=r.skill_id WHERE r.user_id=? AND r.id IN (SELECT MAX(id) FROM results WHERE user_id=? GROUP BY skill_id) ORDER BY s.name',
         (u, u),
     ).fetchall()
@@ -625,10 +720,30 @@ def dash():
     if ca:
         gap_rows, gap_counts = compute_skill_gaps(c, u, ca['id'])
 
-    tracked_courses = c.execute(
+    req_count = len(gap_rows)
+    if req_count:
+        readiness_pct = round(
+            sum(
+                min(g['assessed'] if g['assessed'] is not None else 0, max(g['required'] or 1, 1))
+                / max(g['required'] or 1, 1)
+                for g in gap_rows
+            )
+            / req_count
+            * 100
+        )
+    else:
+        readiness_pct = 0
+
+    req_skill_ids = {g['id'] for g in gap_rows}
+    req_skill_names = {g['name'] for g in gap_rows}
+
+    all_tracked_rows = all_tracked if all_tracked is not None else c.execute(
         'SELECT co.id,co.title,co.platform,co.level,s.name AS skill,p.status FROM progress p JOIN courses co ON co.id=p.course_id JOIN skills s ON s.id=co.skill_id WHERE p.user_id=? ORDER BY p.updated DESC',
         (u,),
     ).fetchall()
+
+    career_tracked = [t for t in all_tracked_rows if t['skill'] in req_skill_names] if req_skill_names else []
+    tracked_courses = career_tracked if career_tracked else (all_tracked_rows if not ca else [])
     progress_summary = {
         'total': len(tracked_courses),
         'completed': sum(1 for t in tracked_courses if t['status'] == 'Completed'),
@@ -639,22 +754,239 @@ def dash():
     if not tracked_courses and gap_rows:
         gap_skill_names = [g['name'] for g in gap_rows if g['status'] in ('Weak', 'Missing')]
         if gap_skill_names:
-            preview_courses = recommend_courses_for_skills(c, gap_skill_names, career_title=ca['name'] if ca else '', limit=4)
+            preview_courses = recommend_courses_for_skills(
+                c, gap_skill_names, career_title=ca['name'] if ca else '', limit=4
+            )
+
+    # Order current skills and assessments with this career's required skills first
+    sk_ordered = sorted(sk, key=lambda s: (0 if s['id'] in req_skill_ids else 1, s['name']))
+    rs_ordered = sorted(rs, key=lambda r: (0 if r['id'] in req_skill_ids else 1, r['name']))
+    pending_ordered = sorted(pending_skills, key=lambda s: (0 if s['id'] in req_skill_ids else 1, s['name']))
+
+    return {
+        'sk': sk_ordered,
+        'rs': rs_ordered,
+        'pending_skills': pending_ordered,
+        'req_skill_ids': req_skill_ids,
+        'req_count': req_count,
+        'gap_rows': gap_rows,
+        'gap_counts': gap_counts,
+        'readiness_pct': readiness_pct,
+        'tracked_courses': tracked_courses,
+        'preview_courses': preview_courses,
+        'progress_summary': progress_summary,
+    }
+
+
+@app.route('/student')
+@logged
+@role('student')
+def dash():
+    c = db()
+    u = session['uid']
+    selected_careers = careers_for(c, u)
+    if selected_careers:
+        if session.get('active_career_id') not in {ca['id'] for ca in selected_careers}:
+            session['active_career_id'] = selected_careers[0]['id']
+    else:
+        session.pop('active_career_id', None)
+
+    sk = c.execute(
+        'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
+        (u,),
+    ).fetchall()
+    rs = c.execute(
+        'SELECT s.id,s.name,r.score,r.level FROM results r JOIN skills s ON s.id=r.skill_id WHERE r.user_id=? AND r.id IN (SELECT MAX(id) FROM results WHERE user_id=? GROUP BY skill_id) ORDER BY s.name',
+        (u, u),
+    ).fetchall()
+    assessed_ids = {r['id'] for r in rs}
+    pending_skills = [s for s in sk if s['id'] not in assessed_ids]
+    all_tracked = c.execute(
+        'SELECT co.id,co.title,co.platform,co.level,s.name AS skill,p.status FROM progress p JOIN courses co ON co.id=p.course_id JOIN skills s ON s.id=co.skill_id WHERE p.user_id=? ORDER BY p.updated DESC',
+        (u,),
+    ).fetchall()
+    overall_progress = {
+        'total': len(all_tracked),
+        'completed': sum(1 for t in all_tracked if t['status'] == 'Completed'),
+        'in_progress': sum(1 for t in all_tracked if t['status'] == 'In Progress'),
+    }
+
+    sk_ids = {s['id'] for s in sk}
+    career_cards = []
+    for ca in selected_careers:
+        ctx = _career_workspace_context(c, u, ca, all_sk=sk, all_rs=rs, all_tracked=all_tracked)
+        career_cards.append({
+            'career': ca,
+            'req_count': ctx['req_count'],
+            'gap_counts': ctx['gap_counts'],
+            'readiness_pct': ctx['readiness_pct'],
+            'selected_req_cnt': sum(1 for g in ctx['gap_rows'] if g['id'] in sk_ids),
+            'assessed_req_cnt': sum(1 for g in ctx['gap_rows'] if g['assessed'] is not None),
+            'top_skills': [g['name'] for g in ctx['gap_rows'][:4]],
+            'progress_summary': ctx['progress_summary'],
+        })
 
     c.close()
     return render_template(
         'student/dashboard.html',
         name=session['name'],
-        ca=ca,
+        career_cards=career_cards,
+        selected_careers=selected_careers,
+        active_career_id=session.get('active_career_id'),
         sk=sk,
         rs=rs,
         pending_skills=pending_skills,
-        req_count=len(gap_rows),
-        gap_rows=gap_rows,
-        gap_counts=gap_counts,
-        tracked_courses=tracked_courses,
-        preview_courses=preview_courses,
-        progress_summary=progress_summary,
+        progress_summary=overall_progress,
+    )
+
+
+@app.route('/student/career/<int:cid>')
+@logged
+@role('student')
+def career_workspace(cid):
+    c = db()
+    u = session['uid']
+    selected_careers = careers_for(c, u)
+    ca = next((x for x in selected_careers if x['id'] == cid), None)
+    if not ca:
+        c.close()
+        flash('Please select this career first to open its workspace.', 'warning')
+        return redirect(url_for('dash'))
+
+    session['active_career_id'] = cid
+    ctx = _career_workspace_context(c, u, ca)
+    c.close()
+    return render_template(
+        'student/career_workspace.html',
+        name=session['name'],
+        ca=ca,
+        selected_careers=selected_careers,
+        **ctx,
+    )
+
+
+_TECH_GENERAL_SKILL_NAMES = {
+    'Programming', 'Systems Analysis', 'Systems Evaluation', 'Technology Design',
+    'Operations Analysis', 'Quality Control Analysis', 'Troubleshooting',
+    'Mathematics', 'Excel', 'Statistics', 'Data Visualization', 'Problem Solving',
+}
+
+
+def _career_skill_groups(c, career_row):
+    """Return required skill IDs and ALL other skills ranked from closely to distantly related."""
+    if not career_row:
+        return [], []
+    mapped_rows = c.execute(
+        '''
+        SELECT cs.skill_id, cs.source
+        FROM career_skills cs
+        JOIN skills s ON s.id = cs.skill_id
+        WHERE cs.career_id = ?
+        ORDER BY CASE WHEN cs.source IN ('curated', 'domain_mapped', 'starter') THEN 0 ELSE 1 END,
+                 CASE cs.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+                 COALESCE(cs.importance, cs.required) DESC,
+                 s.name
+        ''',
+        (career_row['id'],),
+    ).fetchall()
+
+    all_mapped = [r['skill_id'] for r in mapped_rows]
+    req_ids = all_mapped[:10]
+    req_set = set(req_ids)
+    overflow_set = set(all_mapped[10:])
+
+    # Skills used by other careers in the exact same IT track
+    same_track_freq = {
+        r['skill_id']: r['cnt']
+        for r in c.execute(
+            '''
+            SELECT cs.skill_id, COUNT(DISTINCT ca.id) AS cnt
+            FROM career_skills cs
+            JOIN careers ca ON ca.id = cs.career_id
+            WHERE ca.category = ? AND COALESCE(ca.is_active, 1) = 1 AND ca.id <> ?
+            GROUP BY cs.skill_id
+            ''',
+            (career_row['category'], career_row['id']),
+        ).fetchall()
+    }
+
+    # Skill co-occurrence: how many required skills of this career also co-occur on other IT roles
+    cooccur_score = {}
+    if req_ids:
+        ph = ','.join(['?'] * len(req_ids))
+        for r in c.execute(
+            f'''
+            SELECT cs2.skill_id, COUNT(DISTINCT cs1.career_id) AS shared_careers
+            FROM career_skills cs1
+            JOIN career_skills cs2 ON cs2.career_id = cs1.career_id
+            WHERE cs1.skill_id IN ({ph}) AND cs1.career_id <> ?
+            GROUP BY cs2.skill_id
+            ''',
+            list(req_ids) + [career_row['id']],
+        ).fetchall():
+            cooccur_score[r['skill_id']] = r['shared_careers']
+
+    all_skills = c.execute(
+        '''
+        SELECT s.id, s.name,
+               EXISTS (SELECT 1 FROM career_skills cs WHERE cs.skill_id=s.id AND cs.source='curated') AS is_curated_tech
+        FROM skills s
+        ORDER BY s.name
+        '''
+    ).fetchall()
+
+    ranked = []
+    for sk in all_skills:
+        sid = sk['id']
+        if sid in req_set:
+            continue
+        track_hits = same_track_freq.get(sid, 0)
+        shared = cooccur_score.get(sid, 0)
+        is_tech = bool(sk['is_curated_tech']) or sk['name'] in _TECH_GENERAL_SKILL_NAMES
+
+        if sid in overflow_set or track_hits >= 2 or (track_hits >= 1 and is_tech):
+            tier = 'closely'
+            tier_rank = 3
+        elif track_hits >= 1 or is_tech or shared >= 3:
+            tier = 'related'
+            tier_rank = 2
+        else:
+            tier = 'distant'
+            tier_rank = 1
+
+        ranked.append((tier_rank, 1 if sid in overflow_set else 0, track_hits, 1 if is_tech else 0, shared, sk['name'], sid, tier))
+
+    # Closest first, alphabetical tiebreak
+    ranked.sort(key=lambda item: (-item[0], -item[1], -item[2], -item[3], -item[4], item[5]))
+    related_items = [(item[6], item[7]) for item in ranked]
+    return req_ids, related_items
+
+
+@app.route('/api/career/<int:cid>/skills')
+@logged
+@role('student')
+def api_career_skills(cid):
+    c = db()
+    career = c.execute(
+        'SELECT id, name, category, onet_code FROM careers WHERE id=? AND COALESCE(is_active, 1)=1',
+        (cid,),
+    ).fetchone()
+    if not career:
+        c.close()
+        return jsonify({'error': 'Career not found'}), 404
+    req_ids, related_items = _career_skill_groups(c, career)
+    c.close()
+    return jsonify(
+        {
+            'career': {
+                'id': career['id'],
+                'name': career['name'],
+                'category': career['category'],
+                'onet_code': career['onet_code'] or '',
+            },
+            'required_skill_ids': req_ids,
+            'related_skills': [{'id': sid, 'tier': tier} for sid, tier in related_items],
+        }
     )
 
 
@@ -673,7 +1005,7 @@ def setup():
         '''
     ).fetchall()
     skills = c.execute(
-        'SELECT s.id, s.name, (SELECT COUNT(*) FROM questions q WHERE q.skill_id=s.id) AS question_cnt FROM skills s ORDER BY s.name'
+        'SELECT s.id, s.name, (SELECT COUNT(*) FROM questions q WHERE q.skill_id=s.id AND COALESCE(q.is_active,1)=1) AS question_cnt FROM skills s ORDER BY s.name'
     ).fetchall()
     if request.method == 'POST':
         cid = request.form.get('career', type=int)
@@ -681,36 +1013,40 @@ def setup():
         if not cid or not ids:
             flash('Choose a career and at least one current skill.', 'warning')
         else:
-            c.execute('DELETE FROM student_career WHERE user_id=?', (u,))
-            c.execute('INSERT INTO student_career VALUES(?,?)', (u, cid))
+            add_student_career(c, u, cid)
             c.execute('DELETE FROM student_skills WHERE user_id=?', (u,))
             for x in ids:
-                c.execute('INSERT OR IGNORE INTO student_skills VALUES(?,?)', (u, int(x)))
+                c.execute('INSERT OR IGNORE INTO student_skills(user_id, skill_id) VALUES(?,?)', (u, int(x)))
             c.commit()
             flash('Career and current skills saved.', 'success')
             c.close()
-            return redirect(url_for('dash'))
+            return redirect(url_for('career_workspace', cid=cid))
 
     requested_career_id = request.args.get('career', type=int)
-    current_career = career_for(c, u)
+    selected_careers = careers_for(c, u)
+    current_career = career_for(c, u, requested_career_id)
+    if requested_career_id and current_career and current_career['id'] == requested_career_id:
+        session['active_career_id'] = requested_career_id
     preselected_career_id = requested_career_id or (current_career['id'] if current_career else None)
     selected_career_obj = next((ca for ca in careers if ca['id'] == preselected_career_id), current_career)
-    required_skill_ids = set()
-    if selected_career_obj:
-        required_skill_ids = {
-            r['skill_id']
-            for r in c.execute('SELECT skill_id FROM career_skills WHERE career_id=?', (selected_career_obj['id'],)).fetchall()
-        }
+    required_skill_order, related_items = _career_skill_groups(c, selected_career_obj)
+    required_skill_ids = set(required_skill_order)
     selected_skill_ids = {
         r['skill_id'] for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (u,)).fetchall()
     }
+    skills_by_id = {s['id']: s for s in skills}
+    recommended_skills = [skills_by_id[sid] for sid in required_skill_order if sid in skills_by_id]
+    related_skills = [(skills_by_id[sid], tier) for sid, tier in related_items if sid in skills_by_id]
     c.close()
     return render_template(
         'student/setup.html',
         careers=careers,
         categories=CATEGORIES,
         skills=skills,
+        recommended_skills=recommended_skills,
+        related_skills=related_skills,
         current_career=current_career,
+        selected_careers=selected_careers,
         selected_career_obj=selected_career_obj,
         preselected_career_id=preselected_career_id,
         required_skill_ids=required_skill_ids,
@@ -724,10 +1060,24 @@ def setup():
 def assess():
     c = db()
     u = session['uid']
+    requested_cid = request.args.get('career', type=int)
+    ca = career_for(c, u, requested_cid)
+    if ca:
+        session['active_career_id'] = ca['id']
+    career_skill_ids = set()
+    if ca:
+        career_skill_ids = {
+            r['skill_id']
+            for r in c.execute('SELECT skill_id FROM career_skills WHERE career_id=?', (ca['id'],)).fetchall()
+        }
+
     skills = c.execute(
         'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
         (u,),
     ).fetchall()
+    if career_skill_ids:
+        skills = sorted(skills, key=lambda s: (0 if s['id'] in career_skill_ids else 1, s['name']))
+
     q_counts = {}
     diff_counts = {}
     for r in c.execute('''
@@ -752,6 +1102,8 @@ def assess():
     c.close()
     return render_template(
         'student/assess.html',
+        ca=ca,
+        career_skill_ids=career_skill_ids,
         skills=skills,
         q_counts=q_counts,
         diff_counts=diff_counts,
@@ -765,6 +1117,10 @@ def assess():
 @role('student')
 def test(sid):
     c = db()
+    requested_cid = request.values.get('career', type=int) or request.form.get('career_id', type=int)
+    ca = career_for(c, session['uid'], requested_cid)
+    if ca:
+        session['active_career_id'] = ca['id']
     allowed = c.execute(
         'SELECT s.* FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? AND s.id=?',
         (session['uid'], sid),
@@ -772,14 +1128,14 @@ def test(sid):
     if not allowed:
         c.close()
         flash('You can only assess selected skills.', 'danger')
-        return redirect(url_for('assess'))
+        return redirect(url_for('assess', career=ca['id']) if ca else url_for('assess'))
 
     session_key = f'test_qids_{sid}'
     if request.method == 'POST':
         qids = session.get(session_key) or []
         if not qids:
             c.close()
-            return redirect(url_for('results'))
+            return redirect(url_for('results', career=ca['id']) if ca else url_for('results'))
         ph = ','.join('?' for _ in qids)
         qs = c.execute(
             f'SELECT * FROM questions WHERE skill_id=? AND id IN ({ph})',
@@ -807,7 +1163,7 @@ def test(sid):
         if not qs:
             c.close()
             flash('This skill assessment is currently Pending validation.', 'warning')
-            return redirect(url_for('assess'))
+            return redirect(url_for('assess', career=ca['id']) if ca else url_for('assess'))
         correct = sum(
             1
             for q in qs
@@ -828,9 +1184,9 @@ def test(sid):
             f"{allowed['name']} Assessment complete: {correct}/{total} ({score:.1f}%), assessed proficiency level {lv}/5.",
             'success',
         )
-        return redirect(url_for('results'))
+        return redirect(url_for('results', career=ca['id']) if ca else url_for('results'))
     c.close()
-    return render_template('student/test.html', skill=allowed, assessment=assessment, qs=qs)
+    return render_template('student/test.html', skill=allowed, assessment=assessment, qs=qs, ca=ca)
 
 
 @app.route('/results')
@@ -839,15 +1195,25 @@ def test(sid):
 def results():
     c = db()
     u = session['uid']
-    ca = career_for(c, u)
+    requested_cid = request.args.get('career', type=int)
+    selected_careers = careers_for(c, u)
+    ca = career_for(c, u, requested_cid)
     if not ca:
         c.close()
         flash('Select a career first.', 'warning')
-        return redirect(url_for('setup'))
+        return redirect(url_for('careers_directory'))
+    session['active_career_id'] = ca['id']
     rows, counts = compute_skill_gaps(c, u, ca['id'])
     has_onet_ratings = any(r['importance'] is not None or r['onet_level'] is not None for r in rows)
     c.close()
-    return render_template('student/results.html', ca=ca, rows=rows, counts=counts, has_onet_ratings=has_onet_ratings)
+    return render_template(
+        'student/results.html',
+        ca=ca,
+        selected_careers=selected_careers,
+        rows=rows,
+        counts=counts,
+        has_onet_ratings=has_onet_ratings,
+    )
 
 
 _COURSE_LEVEL_ORDER = {
@@ -949,15 +1315,18 @@ def _build_roadmap_recs(c, u, ca):
 def roadmap():
     c = db()
     u = session['uid']
-    ca = career_for(c, u)
+    requested_cid = request.args.get('career', type=int)
+    selected_careers = careers_for(c, u)
+    ca = career_for(c, u, requested_cid)
     if not ca:
         c.close()
         flash('Select a career first.', 'warning')
-        return redirect(url_for('setup'))
+        return redirect(url_for('careers_directory'))
+    session['active_career_id'] = ca['id']
     recs = _build_roadmap_recs(c, u, ca)
     c.commit()
     c.close()
-    return render_template('student/roadmap.html', ca=ca, recs=recs)
+    return render_template('student/roadmap.html', ca=ca, selected_careers=selected_careers, recs=recs)
 
 
 @app.route('/progress/<int:cid>', methods=['POST'])
@@ -965,20 +1334,21 @@ def roadmap():
 @role('student')
 def progress(cid):
     st = request.form.get('status')
+    requested_cid = request.form.get('career_id', type=int) or request.args.get('career', type=int)
     if st not in ['Not Started', 'In Progress', 'Completed']:
         flash('Invalid status.', 'danger')
-        return redirect(url_for('roadmap'))
+        return redirect(url_for('roadmap', career=requested_cid) if requested_cid else url_for('roadmap'))
 
     c = db()
     u = session['uid']
-    ca = career_for(c, u)
+    ca = career_for(c, u, requested_cid)
     if ca:
         recs = _build_roadmap_recs(c, u, ca)
         target = next((r for r in recs if r['id'] == cid), None)
         if target and not target['unlocked']:
             c.close()
             flash(f"Complete Step {target['step_num'] - 1:02d} first to unlock this course.", 'warning')
-            return redirect(url_for('roadmap'))
+            return redirect(url_for('roadmap', career=ca['id']))
 
     c.execute(
         'INSERT INTO progress(user_id,course_id,status) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET status=excluded.status,updated=CURRENT_TIMESTAMP',
@@ -987,7 +1357,7 @@ def progress(cid):
     c.commit()
     c.close()
     flash('Progress updated.', 'success')
-    return redirect(url_for('roadmap'))
+    return redirect(url_for('roadmap', career=ca['id']) if ca else url_for('roadmap'))
 
 
 def build_question_bank_report(c, q_cat=''):
@@ -1087,14 +1457,34 @@ def admin():
     active_careers = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
     total_alt_titles = c.execute('SELECT COUNT(*) FROM career_alternate_titles').fetchone()[0]
 
-    users = c.execute('''
+    raw_users = c.execute('''
         SELECT u.id, u.name, u.email,
-               (SELECT ca.name FROM student_career sc JOIN careers ca ON ca.id=sc.career_id WHERE sc.user_id=u.id ORDER BY sc.id DESC LIMIT 1) AS career_name,
                (SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) AS assessment_cnt
         FROM users u
         WHERE u.role='student'
         ORDER BY u.id DESC
     ''').fetchall()
+    sc_names_by_user = {}
+    for scr in c.execute('''
+        SELECT sc.user_id, ca.name
+        FROM student_career sc
+        JOIN careers ca ON ca.id = sc.career_id
+        WHERE COALESCE(ca.is_active, 1) = 1
+        ORDER BY sc.id DESC
+    ''').fetchall():
+        sc_names_by_user.setdefault(scr['user_id'], [])
+        if scr['name'] not in sc_names_by_user[scr['user_id']]:
+            sc_names_by_user[scr['user_id']].append(scr['name'])
+    users = [
+        {
+            'id': u_row['id'],
+            'name': u_row['name'],
+            'email': u_row['email'],
+            'career_name': ', '.join(sc_names_by_user.get(u_row['id'], [])),
+            'assessment_cnt': u_row['assessment_cnt'],
+        }
+        for u_row in raw_users
+    ]
     courses = c.execute(
         'SELECT co.id, co.title, s.name AS skill, co.platform, co.level, co.url FROM courses co JOIN skills s ON s.id=co.skill_id ORDER BY co.id'
     ).fetchall()

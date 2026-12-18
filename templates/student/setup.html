@@ -2,7 +2,7 @@
 {% block title %}Career & Current Skill Selection — CareerPath{% endblock %}
 
 {% block content %}
-<div class="container py-4 py-lg-5" style="max-width: 980px;">
+<div class="container py-4 py-lg-5" style="max-width: 1120px;">
   <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
     <div>
       <span class="cp-eyebrow mb-2">Step 1 · Career &amp; Skill Setup</span>
@@ -11,98 +11,179 @@
         Confirm your target career and check the skills you already know. The app estimates proficiency through assessments.
       </p>
     </div>
-    <a class="btn btn-cp-outline" href="{{ url_for('careers_directory') }}">
+    <a class="btn btn-cp-outline text-nowrap flex-shrink-0" href="{{ url_for('careers_directory') }}">
       <i class="bi bi-compass me-1"></i>Explore Careers
     </a>
   </div>
 
   {% if selected_career_obj %}
+    {% if selected_careers %}
+      <div class="cp-career-switcher mb-4">
+        <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('dash') }}">
+          <i class="bi bi-arrow-left me-1"></i>All My Careers
+        </a>
+        {% for sc in selected_careers %}
+          <a class="cp-switcher-pill {% if sc.id == selected_career_obj.id %}is-active{% endif %}" href="{{ url_for('setup', career=sc.id) }}">
+            {{ sc.name }}
+          </a>
+        {% endfor %}
+        <a class="cp-switcher-pill ms-auto" href="{{ url_for('careers_directory') }}">
+          <i class="bi bi-plus-lg"></i>Add Career
+        </a>
+      </div>
+    {% endif %}
+
     <div class="cp-card p-4 mb-4 border-white">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
-          <span class="cp-eyebrow mb-1"><i class="bi bi-check2-circle"></i> Currently Selected Target Career</span>
-          <h4 class="h5 mb-1">{{ selected_career_obj.name }}</h4>
-          <div class="small text-muted">{{ selected_career_obj.category }}{% if selected_career_obj.onet_code %} · O*NET {{ selected_career_obj.onet_code }}{% endif %}</div>
+          <span class="cp-eyebrow mb-1"><i class="bi bi-check2-circle"></i> Currently Configuring Career Workspace</span>
+          <h4 class="h5 mb-1" id="setup-career-banner-name">{{ selected_career_obj.name }}</h4>
+          <div class="small text-muted" id="setup-career-banner-meta">{{ selected_career_obj.category }}{% if selected_career_obj.onet_code %} · O*NET {{ selected_career_obj.onet_code }}{% endif %}</div>
         </div>
-        <div class="d-flex gap-2">
-          <a class="btn btn-sm btn-cp-outline" href="{{ url_for('career_detail', cid=selected_career_obj.id) }}">View Career Details</a>
-          <a class="btn btn-sm btn-cp-outline" href="{{ url_for('careers_directory') }}">Change Career</a>
+        <div class="d-flex flex-wrap gap-2">
+          {% if current_career and selected_career_obj.id == current_career.id %}
+            <a class="btn btn-sm btn-cp-teal text-nowrap" href="{{ url_for('career_workspace', cid=selected_career_obj.id) }}">Open Workspace</a>
+          {% endif %}
+          <a class="btn btn-sm btn-cp-outline text-nowrap" id="setup-career-detail-link" href="{{ url_for('career_detail', cid=selected_career_obj.id) }}">View Career Details</a>
+          <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('careers_directory') }}">Browse Careers</a>
         </div>
       </div>
+    </div>
+
+    <form method="post" action="{{ url_for('setup') }}" class="cp-card p-4 p-md-5" autocomplete="off">
+      <div class="mb-4 pb-4 border-bottom">
+        <label class="form-label fw-bold" for="career-select">Target Career</label>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6">
+            <input class="form-control form-control-sm" id="setup-career-filter" type="search" placeholder="Filter careers by title or O*NET code..." autocomplete="off">
+          </div>
+          <div class="col-md-6">
+            <select class="form-select form-select-sm" id="setup-category-filter" aria-label="Filter careers by category" autocomplete="off">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <select class="form-select" id="career-select" name="career" required autocomplete="off">
+          <option value="">Select a career...</option>
+          {% for x in careers %}
+            <option value="{{ x.id }}"
+                    data-category="{{ x.category }}"
+                    data-search="{{ (x.name ~ ' ' ~ (x.onet_code or '') ~ ' ' ~ x.category)|lower }}"
+                    {% if preselected_career_id == x.id %}selected{% endif %}>
+              {{ x.name }}{% if x.onet_code %} ({{ x.onet_code }}){% endif %} — {{ x.category }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="form-text">
+          Switch the career above to update Recommended and Related Skills below.
+        </div>
+      </div>
+
+      {% macro render_skill_card(s, role_kind) %}
+        <div class="col-md-6 col-lg-4 cp-skill-col" data-skill-id="{{ s.id }}" data-skill-item="{{ s.name|lower }}">
+          <label class="cp-skill-check-card {% if role_kind == 'required' %}border-white{% endif %}" for="s{{ s.id }}">
+            <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" name="skills" value="{{ s.id }}" id="s{{ s.id }}" {% if s.id in selected_skill_ids %}checked{% endif %}>
+            <span class="cp-skill-card-body">
+              <span class="cp-skill-name">{{ s.name }}</span>
+              <span class="cp-skill-badges">
+                {% if role_kind == 'required' %}
+                  <span class="cp-skill-pill cp-skill-pill-teal cp-role-badge">Required</span>
+                {% elif role_kind == 'closely' %}
+                  <span class="cp-skill-pill cp-skill-pill-indigo cp-role-badge">Similar</span>
+                {% elif role_kind == 'related' %}
+                  <span class="cp-skill-pill cp-role-badge">General</span>
+                {% elif role_kind == 'distant' %}
+                  <span class="cp-skill-pill cp-skill-pill-muted cp-role-badge">Other</span>
+                {% endif %}
+              </span>
+            </span>
+          </label>
+        </div>
+      {% endmacro %}
+
+      <!-- 1. Recommended Skills for the Selected Career -->
+      <div class="mb-4" id="recommended-skills-section">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+          <div>
+            <h2 class="h5 mb-1">
+              <i class="bi bi-stars me-1"></i>Recommended Skills
+              <span class="text-muted fw-normal fs-6" id="rec-career-label">for {{ selected_career_obj.name }}</span>
+            </h2>
+            <p class="small text-muted mb-0">Required skills directly mapped to this career. Check the ones you already know.</p>
+          </div>
+          <span class="cp-skill-pill cp-skill-pill-teal flex-shrink-0" id="rec-skills-count">
+            {{ recommended_skills|length }} required skill{{ 's' if recommended_skills|length != 1 else '' }}
+          </span>
+        </div>
+
+        <div class="row g-3" id="recommended-skills-grid">
+          {% for s in recommended_skills %}
+            {{ render_skill_card(s, 'required') }}
+          {% endfor %}
+        </div>
+        <div class="cp-dark-inset p-3 text-muted small {% if recommended_skills %}d-none{% endif %}" id="recommended-skills-empty">
+          No specific required skills are mapped to this career yet. Use <strong>Explore More Skills</strong> below to choose your skills.
+        </div>
+      </div>
+
+      <!-- 2. Explore Additional Skills (Similar to Other) -->
+      <div class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <button
+            class="btn btn-cp-outline text-nowrap"
+            type="button"
+            id="explore-more-toggle"
+            aria-expanded="false"
+            aria-controls="explore-more-panel"
+          >
+            <i class="bi bi-plus-circle me-1"></i>
+            <span>Explore More Skills</span>
+            <span class="ms-1 text-muted small" id="explore-more-count">({{ related_skills|length }} more)</span>
+            <i class="bi bi-chevron-down ms-2" id="explore-more-chevron"></i>
+          </button>
+          <span class="small text-muted">Add similar, general, or other skills to your profile.</span>
+        </div>
+
+        <div class="cp-dark-inset p-3 p-md-4 d-none" id="explore-more-panel">
+          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div>
+              <h3 class="h6 mb-0" id="cat-skills-heading">Additional Skills for {{ selected_career_obj.name }}</h3>
+              <small class="text-muted">Sorted from similar and general skills to other fields.</small>
+            </div>
+            <input class="form-control form-control-sm" id="setup-skill-filter" type="search" placeholder="Filter additional skills..." style="max-width: 240px;" autocomplete="off">
+          </div>
+
+          <div class="row g-3" id="related-skills-grid">
+            {% for s, tier in related_skills %}
+              {{ render_skill_card(s, tier) }}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 pt-2">
+        <button class="btn btn-cp-primary px-4 text-nowrap" type="submit">
+          <i class="bi bi-check2-circle me-1"></i>Save Selection
+        </button>
+        <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('career_workspace', cid=selected_career_obj.id) if current_career and selected_career_obj.id == current_career.id else url_for('dash') }}">Back to Workspace</a>
+      </div>
+    </form>
+  {% else %}
+    <div class="cp-card p-5 text-center">
+      <div class="cp-icon-box mx-auto mb-3"><i class="bi bi-compass"></i></div>
+      <h2 class="h4 mb-2">Select a Target Career First</h2>
+      <p class="text-muted mx-auto mb-4" style="max-width: 520px;">
+        Please choose your target career from the Careers directory first. Once you select a career, you can pick your current skills here.
+      </p>
+      <a class="btn btn-cp-teal px-4 text-nowrap" href="{{ url_for('careers_directory') }}">
+        <i class="bi bi-compass me-1"></i>Go to Careers
+      </a>
     </div>
   {% endif %}
-
-  <form method="post" action="{{ url_for('setup') }}" class="cp-card p-4 p-md-5">
-    <div class="mb-4">
-      <label class="form-label fw-bold" for="career-select">Target Career</label>
-      <div class="row g-2 mb-2">
-        <div class="col-md-6">
-          <input class="form-control form-control-sm" id="setup-career-filter" type="search" placeholder="Filter {{ careers|length }} careers by title or O*NET code...">
-        </div>
-        <div class="col-md-6">
-          <select class="form-select form-select-sm" id="setup-category-filter" aria-label="Filter careers by category">
-            <option value="">All Categories</option>
-            {% for cat in categories %}
-              <option value="{{ cat }}">{{ cat }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-
-      <select class="form-select" id="career-select" name="career" required>
-        <option value="">Select a career...</option>
-        {% for x in careers %}
-          <option value="{{ x.id }}"
-                  data-category="{{ x.category }}"
-                  data-search="{{ (x.name ~ ' ' ~ (x.onet_code or '') ~ ' ' ~ x.category)|lower }}"
-                  {% if preselected_career_id == x.id %}selected{% endif %}>
-            {{ x.name }}{% if x.onet_code %} ({{ x.onet_code }}){% endif %} — {{ x.category }}
-          </option>
-        {% endfor %}
-      </select>
-      <div class="form-text">
-        Showing <span id="setup-career-count">{{ careers|length }}</span> active career(s). For full descriptions and requirements, use <a href="{{ url_for('careers_directory') }}">Explore Careers</a>.
-      </div>
-    </div>
-
-    <div class="mb-4">
-      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-2">
-        <div>
-          <label class="form-label fw-bold mb-0">Current Skills</label>
-          <span class="small text-muted ms-2">Select skills you already know (skills marked "Required" apply to your selected career)</span>
-        </div>
-        <input class="form-control form-control-sm" id="setup-skill-filter" type="search" placeholder="Filter skills..." style="max-width: 220px;">
-      </div>
-      <div class="row g-2" id="setup-skills-grid">
-        {% for s in skills %}
-          {% set is_req = s.id in required_skill_ids %}
-          <div class="col-sm-6 col-md-4" data-skill-item="{{ s.name|lower }}">
-            <label class="cp-skill-check-card {% if is_req %}border-white{% endif %}" for="s{{ s.id }}">
-              <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" name="skills" value="{{ s.id }}" id="s{{ s.id }}" {% if s.id in selected_skill_ids %}checked{% endif %}>
-              <span class="d-flex justify-content-between align-items-center w-100 gap-1">
-                <span class="small">{{ s.name }}</span>
-                <span class="d-flex gap-1">
-                  {% if is_req %}
-                    <span class="cp-skill-pill cp-skill-pill-teal">Required</span>
-                  {% endif %}
-                  {% if s.question_cnt > 0 %}
-                    <span class="cp-skill-pill" title="{{ s.question_cnt }} MCQ questions">MCQ</span>
-                  {% endif %}
-                </span>
-              </span>
-            </label>
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2 pt-2">
-      <button class="btn btn-cp-primary px-4" type="submit">
-        <i class="bi bi-check2-circle me-1"></i>Save Selection
-      </button>
-      <a class="btn btn-cp-outline" href="{{ url_for('dash') }}">Back to Dashboard</a>
-    </div>
-  </form>
 </div>
 {% endblock %}
 
@@ -113,6 +194,31 @@
     const catSelect = document.getElementById('setup-category-filter');
     const careerSelect = document.getElementById('career-select');
     const countSpan = document.getElementById('setup-career-count');
+
+    const bannerName = document.getElementById('setup-career-banner-name');
+    const bannerMeta = document.getElementById('setup-career-banner-meta');
+    const detailLink = document.getElementById('setup-career-detail-link');
+    const recCareerLabel = document.getElementById('rec-career-label');
+    const recCountBadge = document.getElementById('rec-skills-count');
+    const recEmpty = document.getElementById('recommended-skills-empty');
+    const catHeading = document.getElementById('cat-skills-heading');
+    const exploreCount = document.getElementById('explore-more-count');
+
+    const recGrid = document.getElementById('recommended-skills-grid');
+    const relatedGrid = document.getElementById('related-skills-grid');
+
+    const serverCareerId = '{{ preselected_career_id or "" }}';
+    if (careerSelect && serverCareerId && careerSelect.value !== serverCareerId) {
+      careerSelect.value = serverCareerId;
+    }
+
+    const tierMetaMap = {
+      required: { label: 'Required', cls: 'cp-skill-pill cp-skill-pill-teal cp-role-badge' },
+      closely: { label: 'Similar', cls: 'cp-skill-pill cp-skill-pill-indigo cp-role-badge' },
+      related: { label: 'General', cls: 'cp-skill-pill cp-role-badge' },
+      distant: { label: 'Other', cls: 'cp-skill-pill cp-skill-pill-muted cp-role-badge' },
+    };
+
     if (careerSelect) {
       const options = Array.from(careerSelect.options).filter((o) => o.value);
       const applyFilter = () => {
@@ -130,15 +236,97 @@
       };
       if (qInput) qInput.addEventListener('input', applyFilter);
       if (catSelect) catSelect.addEventListener('change', applyFilter);
+
+      const setCardRole = (col, roleKind) => {
+        const label = col.querySelector('.cp-skill-check-card');
+        const badges = col.querySelector('.cp-skill-badges');
+        if (!label || !badges) return;
+        label.classList.toggle('border-white', roleKind === 'required');
+        const existingRole = badges.querySelector('.cp-role-badge');
+        if (existingRole) existingRole.remove();
+        const meta = tierMetaMap[roleKind];
+        if (meta) {
+          const span = document.createElement('span');
+          span.className = meta.cls;
+          span.textContent = meta.label;
+          badges.prepend(span);
+        }
+      };
+
+      const regroupSkillsForCareer = (data) => {
+        if (!data || !data.career || !recGrid || !relatedGrid) return;
+        const cInfo = data.career;
+        if (bannerName) bannerName.textContent = cInfo.name;
+        if (bannerMeta) {
+          bannerMeta.textContent = cInfo.onet_code
+            ? `${cInfo.category} · O*NET ${cInfo.onet_code}`
+            : cInfo.category;
+        }
+        if (detailLink) detailLink.setAttribute('href', `/careers/${cInfo.id}`);
+        if (recCareerLabel) recCareerLabel.textContent = `for ${cInfo.name}`;
+        if (catHeading) catHeading.textContent = `Additional Skills for ${cInfo.name}`;
+
+        const allCols = Array.from(document.querySelectorAll('.cp-skill-col'));
+        const byId = new Map(allCols.map((el) => [parseInt(el.getAttribute('data-skill-id'), 10), el]));
+
+        (data.required_skill_ids || []).forEach((sid) => {
+          const col = byId.get(sid);
+          if (col) {
+            setCardRole(col, 'required');
+            recGrid.appendChild(col);
+          }
+        });
+        (data.related_skills || []).forEach((item) => {
+          const col = byId.get(item.id);
+          if (col) {
+            setCardRole(col, item.tier || 'related');
+            relatedGrid.appendChild(col);
+          }
+        });
+
+        const recLen = recGrid.querySelectorAll('.cp-skill-col').length;
+        const relLen = relatedGrid.querySelectorAll('.cp-skill-col').length;
+
+        if (recCountBadge) recCountBadge.textContent = `${recLen} required skill${recLen === 1 ? '' : 's'}`;
+        if (recEmpty) recEmpty.classList.toggle('d-none', recLen > 0);
+        if (exploreCount) exploreCount.textContent = `(${relLen} more)`;
+      };
+
+      careerSelect.addEventListener('change', async () => {
+        const cid = careerSelect.value;
+        if (!cid) return;
+        try {
+          const resp = await fetch(`/api/career/${encodeURIComponent(cid)}/skills`);
+          if (resp.ok) {
+            const data = await resp.json();
+            regroupSkillsForCareer(data);
+          }
+        } catch (err) {
+          console.error('Failed to load career skills:', err);
+        }
+      });
+    }
+
+    const exploreBtn = document.getElementById('explore-more-toggle');
+    const explorePanel = document.getElementById('explore-more-panel');
+    const exploreChevron = document.getElementById('explore-more-chevron');
+    if (exploreBtn && explorePanel) {
+      exploreBtn.addEventListener('click', () => {
+        const isHidden = explorePanel.classList.toggle('d-none');
+        exploreBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+        if (exploreChevron) {
+          exploreChevron.classList.toggle('bi-chevron-down', isHidden);
+          exploreChevron.classList.toggle('bi-chevron-up', !isHidden);
+        }
+      });
     }
 
     const skillInput = document.getElementById('setup-skill-filter');
-    const skillItems = document.querySelectorAll('[data-skill-item]');
-    if (skillInput) {
+    if (skillInput && relatedGrid) {
       skillInput.addEventListener('input', () => {
         const q = skillInput.value.trim().toLowerCase();
-        skillItems.forEach((el) => {
-          el.classList.toggle('d-none', q && !el.getAttribute('data-skill-item').includes(q));
+        relatedGrid.querySelectorAll('.cp-skill-col').forEach((el) => {
+          el.classList.toggle('d-none', Boolean(q && !el.getAttribute('data-skill-item').includes(q)));
         });
       });
     }

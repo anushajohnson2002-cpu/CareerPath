@@ -225,6 +225,18 @@
 
 {% block content %}
 <div class="container py-4 py-lg-5">
+  <div class="cp-career-switcher mb-4">
+    <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('career_workspace', cid=ca.id) }}">
+      <i class="bi bi-arrow-left me-1"></i>{{ ca.name }} Workspace
+    </a>
+    {% for sc in selected_careers %}
+      <a class="cp-switcher-pill {% if sc.id == ca.id %}is-active{% endif %}" href="{{ url_for('roadmap', career=sc.id) }}">
+        {{ sc.name }}
+      </a>
+    {% endfor %}
+    <a class="cp-switcher-pill ms-auto" href="{{ url_for('dash') }}">All My Careers</a>
+  </div>
+
   <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end mb-4 gap-3">
     <div>
       <span class="cp-eyebrow mb-2">Step 4 · Personalised Learning Path</span>
@@ -246,7 +258,7 @@
           </button>
         </div>
       {% endif %}
-      <a class="btn btn-cp-outline" href="{{ url_for('results') }}"><i class="bi bi-arrow-left me-1"></i>Back to Skill Gaps</a>
+      <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('results', career=ca.id) }}"><i class="bi bi-arrow-left me-1"></i>Back to Skill Gaps</a>
     </div>
   </div>
 
@@ -308,6 +320,7 @@
                   </div>
                 {% else %}
                   <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="career_id" value="{{ ca.id }}">
                     <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
                       <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
                       <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
@@ -352,6 +365,7 @@
                   </div>
                 {% else %}
                   <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="career_id" value="{{ ca.id }}">
                     <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
                       <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
                       <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>
@@ -409,6 +423,7 @@
               </div>
             {% else %}
               <form method="post" action="{{ url_for('progress', cid=r.id) }}" class="d-flex gap-2 pt-3 border-top">
+                <input type="hidden" name="career_id" value="{{ ca.id }}">
                 <select class="form-select form-select-sm" name="status" aria-label="Course progress status">
                   <option {% if r.status == 'Not Started' %}selected{% endif %}>Not Started</option>
                   <option {% if r.status == 'In Progress' %}selected{% endif %}>In Progress</option>

@@ -3,6 +3,15 @@
 
 {% block content %}
 <div class="container py-4 py-lg-5" style="max-width: 900px;">
+  {% if ca %}
+    <div class="cp-career-switcher mb-4">
+      <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('assess', career=ca.id) }}">
+        <i class="bi bi-arrow-left me-1"></i>Assessments ({{ ca.name }})
+      </a>
+      <a class="cp-switcher-pill" href="{{ url_for('career_workspace', cid=ca.id) }}">Workspace</a>
+    </div>
+  {% endif %}
+
   <div class="cp-page-banner mb-4">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
       <div>
@@ -50,6 +59,9 @@
     </div>
 
     <form id="cpAssessmentForm" method="post" action="{{ url_for('test', sid=skill.id) }}">
+      {% if ca %}
+        <input type="hidden" name="career_id" value="{{ ca.id }}">
+      {% endif %}
       {% for q in qs %}
         {% set q_idx = loop.index0 %}
         {% set diff = q.difficulty_level or 'Beginner' %}
@@ -192,7 +204,7 @@
       <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
         Validated assessment questions are not yet available for this skill. Please check back after an administrator publishes its question bank.
       </p>
-      <a class="btn btn-cp-outline" href="{{ url_for('assess') }}">Back to Assessments</a>
+      <a class="btn btn-cp-outline" href="{{ url_for('assess', career=ca.id) if ca else url_for('assess') }}">Back to Assessments</a>
     </div>
   {% endif %}
 </div>

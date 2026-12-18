@@ -21,8 +21,8 @@
           {% if career.onet_code %}
             <span class="cp-hero-badge font-monospace">O*NET {{ career.onet_code }}</span>
           {% endif %}
-          {% if is_current %}
-            <span class="cp-hero-badge" style="background: rgba(20,184,166,0.35);"><i class="bi bi-check-circle"></i> Currently Selected Career</span>
+          {% if is_selected %}
+            <span class="cp-hero-badge" style="background: rgba(20,184,166,0.35);"><i class="bi bi-check-circle"></i> Selected Career</span>
           {% endif %}
         </div>
         <h1 class="h2 mb-2">{{ career.name }}</h1>
@@ -30,11 +30,23 @@
       </div>
       <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
         {% if session.get('role') == 'student' %}
-          <form method="post" action="{{ url_for('select_career', cid=career.id) }}">
-            <button class="btn btn-cp-teal btn-lg" type="submit">
-              <i class="bi bi-check2-circle me-1"></i>Select This Career
-            </button>
-          </form>
+          {% if is_selected %}
+            <a class="btn btn-cp-teal btn-lg text-nowrap" href="{{ url_for('career_workspace', cid=career.id) }}">
+              <i class="bi bi-briefcase me-1"></i>Open Workspace
+            </a>
+            <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('setup', career=career.id) }}">
+              <i class="bi bi-sliders me-1"></i>Skills
+            </a>
+            <form method="post" action="{{ url_for('remove_student_career', cid=career.id) }}" class="m-0">
+              <button class="btn btn-cp-outline text-nowrap" type="submit">Remove</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('select_career', cid=career.id) }}">
+              <button class="btn btn-cp-teal btn-lg text-nowrap" type="submit">
+                <i class="bi bi-plus-circle me-1"></i>Select This Career
+              </button>
+            </form>
+          {% endif %}
         {% elif session.get('role') == 'admin' %}
           <a class="btn btn-cp-primary" href="{{ url_for('edit_career', cid=career.id) }}"><i class="bi bi-pencil me-1"></i>Edit Career</a>
         {% else %}
@@ -127,7 +139,7 @@
           </div>
         {% else %}
           <div class="p-4 text-muted small">
-            O*NET does not publish surveyed skill ratings for this residual/military occupation code. An administrator can map skills from the Admin dashboard.
+            No specific skill requirements mapped yet for this career. An administrator can map skills from the Admin dashboard.
           </div>
         {% endif %}
       </div>

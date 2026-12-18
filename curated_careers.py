@@ -9,10 +9,12 @@ All curated 1-5 required levels are documented project-estimated proficiency
 targets (source='curated'), clearly separated from raw O*NET Importance/Level data.
 """
 
+from corporate_careers import CORPORATE_CAREERS, _role
+
 CURATED_CAREERS = [
     {
         'name': 'Java Developer',
-        'category': 'Technology and IT',
+        'category': 'IT & Technology Careers',
         'education_level': "Bachelor's Degree",
         'description': 'Design, develop, test, and maintain scalable backend services and enterprise applications using Java and Spring ecosystems.',
         'responsibilities': '\n'.join([
@@ -34,7 +36,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Frontend Developer',
-        'category': 'Technology and IT',
+        'category': 'IT & Technology Careers',
         'education_level': "Bachelor's Degree",
         'description': 'Build responsive, accessible, and interactive client-side web interfaces using modern HTML, CSS, JavaScript, and UI frameworks.',
         'responsibilities': '\n'.join([
@@ -57,7 +59,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Backend Developer',
-        'category': 'Technology and IT',
+        'category': 'IT & Technology Careers',
         'education_level': "Bachelor's Degree",
         'description': 'Architect server-side logic, APIs, authentication workflows, and databases that power web and mobile applications.',
         'responsibilities': '\n'.join([
@@ -79,7 +81,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Full Stack Developer',
-        'category': 'Technology and IT',
+        'category': 'IT & Technology Careers',
         'education_level': "Bachelor's Degree",
         'description': 'Develop end-to-end web applications spanning frontend user interfaces, backend APIs, and database persistence.',
         'responsibilities': '\n'.join([
@@ -102,7 +104,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Automation Test Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Design, build, and maintain automated test suites for web, API, and regression testing to ensure reliable software releases.',
         'responsibilities': '\n'.join([
@@ -125,7 +127,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Manual Test Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Plan and execute manual functional, exploratory, and regression test cases to uncover defects before software release.',
         'responsibilities': '\n'.join([
@@ -147,7 +149,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'QA Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Ensure end-to-end software quality through test planning, risk assessment, defect management, and automated/manual verification.',
         'responsibilities': '\n'.join([
@@ -170,7 +172,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'SDET',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Bridge software development and quality engineering by architecting test frameworks, test harnesses, and CI quality automation.',
         'responsibilities': '\n'.join([
@@ -193,7 +195,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Selenium Automation Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Specialize in browser-based UI test automation using Selenium WebDriver, Page Object Model, and JVM/Python test runners.',
         'responsibilities': '\n'.join([
@@ -215,7 +217,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Playwright Automation Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Develop fast, reliable end-to-end web and API automation suites using Microsoft Playwright with JavaScript or TypeScript.',
         'responsibilities': '\n'.join([
@@ -237,7 +239,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'API Test Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Verify backend REST and GraphQL services for contract compliance, authentication, edge cases, and data accuracy.',
         'responsibilities': '\n'.join([
@@ -259,7 +261,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Performance Test Engineer',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Evaluate application speed, scalability, throughput, and stability under load using JMeter, k6, and profiling tools.',
         'responsibilities': '\n'.join([
@@ -281,7 +283,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Mobile Application Tester',
-        'category': 'Technology and IT',
+        'category': 'QA & Software Testing',
         'education_level': "Bachelor's Degree",
         'description': 'Test native and cross-platform Android and iOS mobile applications across devices, OS versions, and network conditions.',
         'responsibilities': '\n'.join([
@@ -303,7 +305,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'DevOps Engineer',
-        'category': 'Technology and IT',
+        'category': 'Cloud, DevOps & Infrastructure',
         'education_level': "Bachelor's Degree",
         'description': 'Automate software build, test, deployment, container orchestration, and infrastructure operations across cloud environments.',
         'responsibilities': '\n'.join([
@@ -326,7 +328,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Cloud Engineer',
-        'category': 'Technology and IT',
+        'category': 'Cloud, DevOps & Infrastructure',
         'education_level': "Bachelor's Degree",
         'description': 'Design, deploy, secure, and optimize cloud infrastructure, networking, and managed services on AWS, Azure, or GCP.',
         'responsibilities': '\n'.join([
@@ -348,7 +350,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Machine Learning Engineer',
-        'category': 'Technology and IT',
+        'category': 'AI & Machine Learning',
         'education_level': "Master's Degree",
         'description': 'Build, train, evaluate, and deploy production machine learning models and scalable feature pipelines.',
         'responsibilities': '\n'.join([
@@ -371,7 +373,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'AI Engineer',
-        'category': 'Technology and IT',
+        'category': 'AI & Machine Learning',
         'education_level': "Bachelor's Degree",
         'description': 'Develop intelligent applications powered by large language models, retrieval-augmented generation, NLP, and deep learning.',
         'responsibilities': '\n'.join([
@@ -393,7 +395,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Cybersecurity Analyst',
-        'category': 'Technology and IT',
+        'category': 'Cybersecurity & Networking',
         'education_level': "Bachelor's Degree",
         'description': 'Monitor security events, investigate threats, assess vulnerabilities, and protect organizational systems and networks.',
         'responsibilities': '\n'.join([
@@ -415,7 +417,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Network Engineer',
-        'category': 'Technology and IT',
+        'category': 'Cybersecurity & Networking',
         'education_level': "Bachelor's Degree",
         'description': 'Design, configure, monitor, and troubleshoot enterprise LAN/WAN networks, routers, switches, firewalls, and VPNs.',
         'responsibilities': '\n'.join([
@@ -436,7 +438,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'UI/UX Designer',
-        'category': 'Technology and IT',
+        'category': 'UI/UX & Creative Design',
         'education_level': "Bachelor's Degree",
         'description': 'Research user needs and craft intuitive wireframes, interactive prototypes, visual interfaces, and reusable design systems.',
         'responsibilities': '\n'.join([
@@ -458,7 +460,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'System Administrator',
-        'category': 'Technology and IT',
+        'category': 'Cloud, DevOps & Infrastructure',
         'education_level': "Bachelor's Degree",
         'description': 'Administer Linux and Windows servers, identity directories, backups, patching, and core IT infrastructure reliability.',
         'responsibilities': '\n'.join([
@@ -480,7 +482,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Data Engineer',
-        'category': 'Technology and IT',
+        'category': 'Data Science & Analytics',
         'education_level': "Bachelor's Degree",
         'description': 'Build reliable ETL pipelines, data warehouses, and distributed data infrastructure for analytics and machine learning.',
         'responsibilities': '\n'.join([
@@ -502,7 +504,7 @@ CURATED_CAREERS = [
     },
     {
         'name': 'Mobile App Developer',
-        'category': 'Technology and IT',
+        'category': 'IT & Technology Careers',
         'education_level': "Bachelor's Degree",
         'description': 'Design and build native or cross-platform Android and iOS mobile applications with smooth UI and offline reliability.',
         'responsibilities': '\n'.join([
@@ -521,7 +523,379 @@ CURATED_CAREERS = [
             ('Git', 4, 'High'),
         ],
     },
-]
+    {
+        'name': 'Python Developer',
+        'category': 'IT & Technology Careers',
+        'education_level': "Bachelor's Degree",
+        'description': 'Build web backends, APIs, automation scripts, and data-driven services using Python, Flask/Django, and SQL.',
+        'responsibilities': '\n'.join([
+            'Write clean, modular Python code for backend web services and automation tools.',
+            'Design RESTful APIs using Flask, FastAPI, or Django and integrate relational databases.',
+            'Write automated unit and integration tests with pytest/unittest.',
+            'Package services with Docker and manage version control using Git.',
+        ]),
+        'alt_titles': ['Python Software Engineer', 'Python Backend Developer', 'Django Developer', 'FastAPI Developer'],
+        'skills': [
+            ('Python', 5, 'High'),
+            ('Backend Frameworks', 4, 'High'),
+            ('RESTful APIs', 5, 'High'),
+            ('SQL', 4, 'High'),
+            ('Database Design', 4, 'High'),
+            ('Unit & Integration Testing', 4, 'High'),
+            ('Git', 4, 'High'),
+            ('Docker', 3, 'Medium'),
+        ],
+    },
+    {
+        'name': 'Data Analyst',
+        'category': 'Data Science & Analytics',
+        'education_level': "Bachelor's Degree",
+        'description': 'Transform raw operational data into actionable KPI dashboards, SQL reports, and statistical insights for decision-making.',
+        'responsibilities': '\n'.join([
+            'Query, clean, and join structured datasets using SQL, Excel, and Python.',
+            'Apply descriptive and inferential statistics to uncover business trends and anomalies.',
+            'Create clear visual dashboards and executive KPI reports.',
+            'Partner with engineering and product teams to define tracking metrics.',
+        ]),
+        'alt_titles': ['Junior Data Analyst', 'Reporting Analyst', 'Product Data Analyst', 'BI Data Analyst'],
+        'skills': [
+            ('SQL', 5, 'High'),
+            ('Excel', 5, 'High'),
+            ('Data Visualization', 5, 'High'),
+            ('Statistics', 4, 'High'),
+            ('Python', 4, 'High'),
+            ('Problem Solving', 4, 'High'),
+            ('Critical Thinking', 4, 'High'),
+        ],
+    },
+    {
+        'name': 'Site Reliability Engineer (SRE)',
+        'category': 'Cloud, DevOps & Infrastructure',
+        'education_level': "Bachelor's Degree",
+        'description': 'Combine software engineering with systems operations to ensure high availability, observability, and automated incident recovery.',
+        'responsibilities': '\n'.join([
+            'Define SLIs, SLOs, and error budgets for production distributed services.',
+            'Automate cloud infrastructure, Kubernetes scaling, and CI/CD release rollbacks.',
+            'Build deep observability dashboards, distributed alerts, and APM diagnostics.',
+            'Lead incident response, blameless postmortems, and reliability hardening.',
+        ]),
+        'alt_titles': ['SRE', 'Reliability Engineer', 'Production Engineer'],
+        'skills': [
+            ('Linux Fundamentals', 5, 'High'),
+            ('Kubernetes', 5, 'High'),
+            ('Monitoring & APM', 5, 'High'),
+            ('Cloud Platforms (AWS/Azure/GCP)', 4, 'High'),
+            ('Infrastructure as Code', 4, 'High'),
+            ('CI/CD Pipelines', 4, 'High'),
+            ('Incident Response', 4, 'High'),
+            ('Scripting (Bash/Python)', 4, 'High'),
+        ],
+    },
+    {
+        'name': 'Solutions Architect',
+        'category': 'Cloud, DevOps & Infrastructure',
+        'education_level': "Bachelor's Degree",
+        'description': 'Design scalable, secure, cost-effective end-to-end cloud and enterprise software architectures aligned with business goals.',
+        'responsibilities': '\n'.join([
+            'Architect resilient multi-tier cloud topologies, VPC networking, and microservice integrations.',
+            'Select appropriate relational, analytical, and messaging technologies for scale.',
+            'Ensure enterprise security compliance, IAM boundaries, and disaster recovery readiness.',
+            'Advise engineering and product teams through technical design reviews.',
+        ]),
+        'alt_titles': ['Cloud Solutions Architect', 'Enterprise Architect', 'Technical Architect'],
+        'skills': [
+            ('Cloud Platforms (AWS/Azure/GCP)', 5, 'High'),
+            ('Cloud Networking & VPC', 5, 'High'),
+            ('Database Design', 4, 'High'),
+            ('RESTful APIs', 4, 'High'),
+            ('Kubernetes', 4, 'High'),
+            ('Security Compliance', 4, 'High'),
+            ('Monitoring & Cost Optimization', 4, 'High'),
+            ('Systems Analysis', 4, 'High'),
+        ],
+    },
+    {
+        'name': 'IT Business Analyst',
+        'category': 'IT Management & Product',
+        'education_level': "Bachelor's Degree",
+        'description': 'Bridge business stakeholders and engineering teams by translating workflows into functional requirements, data specs, and user stories.',
+        'responsibilities': '\n'.join([
+            'Gather requirements, map process flows, and write user stories and acceptance criteria in Jira.',
+            'Analyze operational datasets with SQL, Excel, and visualization reports.',
+            'Coordinate UAT testing and sprint backlog refinement within Agile teams.',
+            'Evaluate technical trade-offs across legacy systems and new software platforms.',
+        ]),
+        'alt_titles': ['Technical Business Analyst', 'IT Systems Business Analyst', 'Product Analyst'],
+        'skills': [
+            ('Systems Analysis', 5, 'High'),
+            ('Agile & Scrum', 5, 'High'),
+            ('Jira', 4, 'High'),
+            ('SQL', 4, 'High'),
+            ('Excel', 4, 'High'),
+            ('Data Visualization', 4, 'High'),
+            ('Critical Thinking', 4, 'High'),
+            ('Speaking', 4, 'High'),
+        ],
+    },
+    {
+        'name': 'Scrum Master',
+        'category': 'IT Management & Product',
+        'education_level': "Bachelor's Degree",
+        'description': 'Facilitate Agile engineering delivery, remove team blockers, coach Scrum ceremonies, and foster predictable sprint velocity.',
+        'responsibilities': '\n'.join([
+            'Facilitate sprint planning, daily standups, reviews, and team retrospectives.',
+            'Maintain healthy Jira sprint boards, burndown metrics, and release predictability.',
+            'Shield development and QA teams from external blockers and scope churn.',
+            'Coach engineering teams on Agile delivery, CI/CD cadence, and continuous improvement.',
+        ]),
+        'alt_titles': ['Agile Coach', 'Agile Delivery Lead', 'IT Scrum Master'],
+        'skills': [
+            ('Agile & Scrum', 5, 'High'),
+            ('Jira', 5, 'High'),
+            ('Coordination', 5, 'High'),
+            ('Test Planning & Strategy', 4, 'High'),
+            ('Monitoring', 4, 'High'),
+            ('Speaking', 4, 'High'),
+            ('Critical Thinking', 4, 'High'),
+            ('Management of Personnel Resources', 4, 'High'),
+        ],
+    },
+    # Additional A. IT & Technology Careers
+    _role('Software Developer', 'IT & Technology Careers', "Bachelor's Degree",
+          'Design, build, test, and maintain reliable software applications across desktop, web, and backend systems.',
+          ['Software Development', 'Software Engineer', 'Application Developer'],
+          [('Programming Fundamentals', 5, 'High'), ('Object-Oriented Programming', 5, 'High'), ('Python or Java', 5, 'High'), ('SQL', 4, 'High'), ('Git', 4, 'High'), ('Unit & Integration Testing', 4, 'High'), ('Problem Solving', 4, 'High')]),
+    _role('Web Developer', 'IT & Technology Careers', "Bachelor's Degree",
+          'Build accessible, fast websites and full-featured web applications using HTML, CSS, JavaScript, and backend APIs.',
+          ['Web Development', 'Web Application Developer', 'Web Programmer'],
+          [('HTML', 5, 'High'), ('CSS', 5, 'High'), ('JavaScript', 5, 'High'), ('Responsive Design', 4, 'High'), ('RESTful APIs', 4, 'High'), ('SQL', 4, 'Medium'), ('Git', 4, 'High')]),
+    _role('.NET Developer', 'IT & Technology Careers', "Bachelor's Degree",
+          'Develop enterprise web APIs, cloud services, and desktop apps using C#, ASP.NET Core, LINQ, and SQL Server.',
+          ['.NET Development', 'C# Developer', 'ASP.NET Core Engineer', 'DotNet Developer'],
+          [('.NET & C# Development', 5, 'High'), ('Object-Oriented Programming', 5, 'High'), ('RESTful APIs', 5, 'High'), ('SQL', 5, 'High'), ('Database Design', 4, 'High'), ('Unit & Integration Testing', 4, 'High'), ('Git', 4, 'High')]),
+    _role('PHP Developer', 'IT & Technology Careers', "Bachelor's Degree",
+          'Build dynamic websites, REST APIs, and CMS/e-commerce backends using PHP, Laravel, MySQL/PostgreSQL, and HTML.',
+          ['PHP Development', 'Laravel Developer', 'WordPress Backend Developer'],
+          [('PHP & Laravel Development', 5, 'High'), ('RESTful APIs', 4, 'High'), ('SQL', 5, 'High'), ('HTML', 4, 'High'), ('CSS', 4, 'Medium'), ('JavaScript', 4, 'Medium'), ('Git', 4, 'High')]),
+    _role('Embedded Systems Developer', 'IT & Technology Careers', "Bachelor's Degree",
+          'Write deterministic C/C++ firmware, device drivers, RTOS tasks, and hardware communication interfaces for IoT and embedded boards.',
+          ['Embedded Systems Development', 'Firmware Engineer', 'IoT Embedded Engineer'],
+          [('Embedded Systems & C/C++', 5, 'High'), ('Troubleshooting', 5, 'High'), ('Operation and Control', 4, 'High'), ('Linux Fundamentals', 4, 'High'), ('Git', 4, 'High'), ('Systems Analysis', 4, 'Medium')]),
+    _role('Software Architect', 'IT & Technology Careers', "Master's Degree",
+          'Define modular system architectures, integration standards, scalability blueprints, and cross-team engineering decisions.',
+          ['Software Architecture', 'Principal Software Architect', 'Enterprise Application Architect'],
+          [('Systems Analysis', 5, 'High'), ('Database Design', 5, 'High'), ('RESTful APIs', 5, 'High'), ('Cloud Platforms (AWS/Azure/GCP)', 4, 'High'), ('Docker', 4, 'High'), ('Security Compliance', 4, 'High'), ('Object-Oriented Programming', 5, 'High')]),
+
+    # Additional B. QA & Software Testing
+    _role('Security Test Engineer', 'QA & Software Testing', "Bachelor's Degree",
+          'Assess web apps, APIs, and authentication flows for OWASP vulnerabilities, authorization flaws, and security regressions.',
+          ['Security Testing', 'Application Security Tester', 'VAPT QA Engineer'],
+          [('Vulnerability Assessment', 5, 'High'), ('Network Security', 4, 'High'), ('API Testing', 5, 'High'), ('Authentication & Security', 5, 'High'), ('Test Case Design', 4, 'High'), ('Security Compliance', 4, 'Medium')]),
+    _role('Web Application Tester', 'QA & Software Testing', "Bachelor's Degree",
+          'Verify responsive web UIs across browsers, accessibility compliance, form workflows, and frontend-backend integration.',
+          ['Web Application Testing', 'Web QA Tester', 'Cross-Browser QA Engineer'],
+          [('Software Testing Fundamentals', 5, 'High'), ('Test Case Design', 5, 'High'), ('Regression Testing', 4, 'High'), ('HTML', 4, 'Medium'), ('XPath & CSS Selectors', 4, 'High'), ('Bug Reporting', 4, 'High'), ('Jira', 4, 'High')]),
+    _role('ETL Test Engineer', 'QA & Software Testing', "Bachelor's Degree",
+          'Validate data warehouse extraction, transformation rules, schema mapping, and batch reconciliation accuracy.',
+          ['ETL Testing', 'Data QA Engineer', 'DWH Tester'],
+          [('ETL & Data Pipelines', 5, 'High'), ('SQL', 5, 'High'), ('Data Warehousing', 5, 'High'), ('Test Case Design', 4, 'High'), ('Bug Reporting', 4, 'High'), ('Python', 3, 'Medium')]),
+    _role('Database Test Engineer', 'QA & Software Testing', "Bachelor's Degree",
+          'Test stored procedures, ACID transactions, triggers, constraints, migrations, and query performance across SQL databases.',
+          ['Database Testing', 'SQL QA Tester', 'Backend Data Tester'],
+          [('SQL', 5, 'High'), ('Database Design', 5, 'High'), ('Software Testing Fundamentals', 4, 'High'), ('Test Case Design', 4, 'High'), ('Performance Testing', 4, 'Medium'), ('Bug Reporting', 4, 'Medium')]),
+    _role('Test Lead', 'QA & Software Testing', "Bachelor's Degree",
+          'Lead QA teams, define test strategies, sign off release quality gates, and coordinate UAT and defect triage.',
+          ['QA Test Lead', 'Quality Engineering Lead', 'QA Manager'],
+          [('Test Planning & Strategy', 5, 'High'), ('Agile & Scrum', 5, 'High'), ('Jira', 5, 'High'), ('Test Automation', 4, 'High'), ('Management of Personnel Resources', 4, 'High'), ('Bug Reporting', 4, 'High')]),
+
+    # Additional C. Data Science & Analytics
+    _role('Business Analyst', 'Data Science & Analytics', "Bachelor's Degree",
+          'Analyze operational KPIs, financial trends, and SQL/Excel datasets to recommend data-backed process improvements.',
+          ['Corporate Business Analyst', 'Operations Business Analyst'],
+          [('Excel', 5, 'High'), ('SQL', 4, 'High'), ('Power BI & Business Intelligence', 4, 'High'), ('Data Visualization', 4, 'High'), ('Systems Analysis', 4, 'High'), ('Critical Thinking', 5, 'High')]),
+    _role('Power BI Developer', 'Data Science & Analytics', "Bachelor's Degree",
+          'Build Power Query pipelines, star-schema semantic models, complex DAX KPIs, and row-level secured BI dashboards.',
+          ['Power BI Analyst', 'Microsoft BI Developer', 'DAX Developer'],
+          [('Power BI & Business Intelligence', 5, 'High'), ('SQL', 5, 'High'), ('Excel', 5, 'High'), ('Data Warehousing', 4, 'High'), ('Data Visualization', 5, 'High'), ('Database Design', 4, 'Medium')]),
+    _role('Tableau Developer', 'Data Science & Analytics', "Bachelor's Degree",
+          'Design interactive Tableau dashboards using LOD expressions, Hyper extracts, and visual analytics best practices.',
+          ['Tableau Analyst', 'Tableau BI Engineer', 'Visual Analytics Developer'],
+          [('Tableau & Visual Analytics', 5, 'High'), ('SQL', 5, 'High'), ('Data Visualization', 5, 'High'), ('Excel', 4, 'High'), ('Statistics', 4, 'Medium'), ('Data Warehousing', 4, 'Medium')]),
+    _role('SQL Developer', 'Data Science & Analytics', "Bachelor's Degree",
+          'Write optimized complex queries, CTEs, window functions, stored procedures, and relational schema models.',
+          ['Database Developer', 'PostgreSQL / SQL Server Developer', 'T-SQL / PL-SQL Developer'],
+          [('SQL', 5, 'High'), ('Database Design', 5, 'High'), ('Data Warehousing', 4, 'High'), ('ETL & Data Pipelines', 4, 'High'), ('Problem Solving', 4, 'High'), ('Git', 3, 'Medium')]),
+    _role('Data Architect', 'Data Science & Analytics', "Master's Degree",
+          'Architect enterprise data lakes, medallion warehouses, data governance policies, and streaming integration standards.',
+          ['Enterprise Data Architect', 'Cloud Data Architect'],
+          [('Data Warehousing', 5, 'High'), ('Database Design', 5, 'High'), ('ETL & Data Pipelines', 5, 'High'), ('Apache Spark / Distributed Processing', 4, 'High'), ('Cloud Platforms (AWS/Azure/GCP)', 5, 'High'), ('SQL', 5, 'High')]),
+    _role('Big Data Engineer', 'Data Science & Analytics', "Bachelor's Degree",
+          'Process terabyte-scale batch and streaming datasets using Apache Spark, distributed storage, and cloud pipelines.',
+          ['Spark Data Engineer', 'Hadoop / Distributed Data Engineer'],
+          [('Apache Spark / Distributed Processing', 5, 'High'), ('Python', 5, 'High'), ('SQL', 5, 'High'), ('ETL & Data Pipelines', 5, 'High'), ('Data Warehousing', 4, 'High'), ('Linux Fundamentals', 4, 'Medium')]),
+
+    # Additional D. AI & Machine Learning
+    _role('Generative AI Engineer', 'AI & Machine Learning', "Bachelor's Degree",
+          'Build enterprise LLM applications, RAG architectures, agentic workflows, and automated safety/eval pipelines.',
+          ['GenAI Engineer', 'LLM Application Engineer'],
+          [('Large Language Models & NLP', 5, 'High'), ('Prompt & RAG Engineering', 5, 'High'), ('Python', 5, 'High'), ('Evaluation & Safety Testing', 5, 'High'), ('RESTful APIs', 4, 'High'), ('Deep Learning Frameworks', 4, 'High')]),
+    _role('NLP Engineer', 'AI & Machine Learning', "Master's Degree",
+          'Develop text classification, entity extraction, semantic search, summarization, and transformer language models.',
+          ['Natural Language Processing Engineer', 'Computational Linguist'],
+          [('Large Language Models & NLP', 5, 'High'), ('Python', 5, 'High'), ('Machine Learning Algorithms', 5, 'High'), ('Deep Learning Frameworks', 4, 'High'), ('Statistics', 4, 'High'), ('Feature Engineering', 4, 'High')]),
+    _role('Computer Vision Engineer', 'AI & Machine Learning', "Master's Degree",
+          'Build image/video classification, object detection, OCR, and visual inspection pipelines with deep neural networks.',
+          ['CV Engineer', 'Vision AI Engineer'],
+          [('Deep Learning Frameworks', 5, 'High'), ('Python', 5, 'High'), ('Machine Learning Algorithms', 5, 'High'), ('Model Deployment & MLOps', 4, 'High'), ('Mathematics', 4, 'High'), ('Evaluation & Safety Testing', 4, 'Medium')]),
+    _role('Deep Learning Engineer', 'AI & Machine Learning', "Master's Degree",
+          'Train, optimize, quantize, and scale PyTorch/TensorFlow neural architectures across GPU clusters.',
+          ['Neural Network Engineer', 'DL Research Engineer'],
+          [('Deep Learning Frameworks', 5, 'High'), ('Python', 5, 'High'), ('Machine Learning Algorithms', 5, 'High'), ('Model Deployment & MLOps', 4, 'High'), ('Statistics', 4, 'High'), ('Linux Fundamentals', 4, 'Medium')]),
+    _role('AI Research Engineer', 'AI & Machine Learning', "Master's Degree",
+          'Prototype novel model architectures, alignment evaluations, and reproducible ML benchmarks from literature.',
+          ['ML Research Engineer', 'Applied Scientist'],
+          [('Deep Learning Frameworks', 5, 'High'), ('Machine Learning Algorithms', 5, 'High'), ('Large Language Models & NLP', 5, 'High'), ('Python', 5, 'High'), ('Statistics', 5, 'High'), ('Evaluation & Safety Testing', 5, 'High')]),
+    _role('Prompt Engineer', 'AI & Machine Learning', "Bachelor's Degree",
+          'Design structured system prompts, tool schemas, RAG retrieval tests, and LLM output evaluation rubrics.',
+          ['AI Prompt Specialist', 'LLM Workflow Designer'],
+          [('Prompt & RAG Engineering', 5, 'High'), ('Large Language Models & NLP', 5, 'High'), ('Evaluation & Safety Testing', 5, 'High'), ('Python', 4, 'High'), ('Critical Thinking', 4, 'High'), ('Writing', 4, 'High')]),
+    _role('MLOps Engineer', 'AI & Machine Learning', "Bachelor's Degree",
+          'Automate model training pipelines, feature stores, model registries, inference scaling, and drift monitoring.',
+          ['ML Platform Engineer', 'AI Infrastructure Engineer'],
+          [('Model Deployment & MLOps', 5, 'High'), ('Docker', 5, 'High'), ('Kubernetes', 4, 'High'), ('Python', 5, 'High'), ('CI/CD Pipelines', 4, 'High'), ('Cloud Platforms (AWS/Azure/GCP)', 4, 'High')]),
+
+    # Additional E. Cloud, DevOps & Infrastructure
+    _role('AWS Engineer', 'Cloud, DevOps & Infrastructure', "Bachelor's Degree",
+          'Architect, automate, and secure AWS cloud workloads (EC2, ECS/EKS, Lambda, VPC, IAM, S3, RDS).',
+          ['AWS Cloud Engineer', 'Amazon Web Services Specialist'],
+          [('Cloud Platforms (AWS/Azure/GCP)', 5, 'High'), ('Cloud Networking & VPC', 5, 'High'), ('Identity & Access Management', 5, 'High'), ('Infrastructure as Code', 5, 'High'), ('Linux Fundamentals', 4, 'High'), ('Docker', 4, 'High')]),
+    _role('Azure Engineer', 'Cloud, DevOps & Infrastructure', "Bachelor's Degree",
+          'Deploy and govern Microsoft Azure virtual networks, Entra ID/IAM, AKS, App Services, and Bicep/Terraform IaC.',
+          ['Microsoft Azure Cloud Engineer', 'Azure Administrator'],
+          [('Cloud Platforms (AWS/Azure/GCP)', 5, 'High'), ('Cloud Networking & VPC', 4, 'High'), ('Identity & Access Management', 5, 'High'), ('Windows Server Administration', 4, 'High'), ('Active Directory & IAM', 4, 'High'), ('Infrastructure as Code', 4, 'High')]),
+    _role('Google Cloud Engineer', 'Cloud, DevOps & Infrastructure', "Bachelor's Degree",
+          'Build scalable GCP infrastructure with GKE, Cloud Run, BigQuery, VPC networks, and Terraform automation.',
+          ['GCP Cloud Engineer', 'Google Cloud Platform Engineer'],
+          [('Cloud Platforms (AWS/Azure/GCP)', 5, 'High'), ('Kubernetes', 5, 'High'), ('Cloud Networking & VPC', 4, 'High'), ('Identity & Access Management', 4, 'High'), ('Infrastructure as Code', 4, 'High'), ('Linux Fundamentals', 4, 'High')]),
+    _role('Network Administrator', 'Cloud, DevOps & Infrastructure', "Bachelor's Degree",
+          'Maintain enterprise LAN/WAN switches, VLANs, DHCP/DNS, firewalls, VPN access, and uptime monitoring.',
+          ['IT Network Administrator', 'Infrastructure Network Admin'],
+          [('TCP/IP & Routing Protocols', 5, 'High'), ('Switching & VLANs', 5, 'High'), ('Firewalls & VPNs', 5, 'High'), ('Network Troubleshooting', 5, 'High'), ('Active Directory & IAM', 3, 'Medium')]),
+    _role('Linux Administrator', 'Cloud, DevOps & Infrastructure', "Bachelor's Degree",
+          'Manage enterprise RHEL/Ubuntu Linux servers, shell automation, systemd services, permissions, and backups.',
+          ['Linux SysAdmin', 'Unix/Linux Systems Engineer'],
+          [('Linux Fundamentals', 5, 'High'), ('Scripting (Bash/Python)', 5, 'High'), ('Backup & Disaster Recovery', 4, 'High'), ('System Monitoring', 4, 'High'), ('Network Troubleshooting', 4, 'Medium'), ('Docker', 4, 'Medium')]),
+    _role('Database Administrator', 'Cloud, DevOps & Infrastructure', "Bachelor's Degree",
+          'Administer PostgreSQL/MySQL/Oracle/SQL Server reliability, indexing tuning, backups, replication, and access.',
+          ['DBA', 'Production Database Administrator'],
+          [('SQL', 5, 'High'), ('Database Design', 5, 'High'), ('Backup & Disaster Recovery', 5, 'High'), ('System Monitoring', 4, 'High'), ('Linux Fundamentals', 4, 'High'), ('Security Compliance', 4, 'Medium')]),
+    _role('Cloud Architect', 'Cloud, DevOps & Infrastructure', "Master's Degree",
+          'Design multi-region high-availability cloud blueprints, zero-trust security, disaster recovery, and FinOps guardrails.',
+          ['Enterprise Cloud Architect', 'Multi-Cloud Architect'],
+          [('Cloud Platforms (AWS/Azure/GCP)', 5, 'High'), ('Cloud Networking & VPC', 5, 'High'), ('Identity & Access Management', 5, 'High'), ('Infrastructure as Code', 5, 'High'), ('Monitoring & Cost Optimization', 5, 'High'), ('Kubernetes', 4, 'High')]),
+
+    # Additional F. Cybersecurity & Networking
+    _role('Security Engineer', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Engineer hardened infrastructure, cloud IAM guardrails, application security controls, and automated threat detection.',
+          ['InfoSec Engineer', 'Application Security Engineer', 'DevSecOps Engineer'],
+          [('Network Security', 5, 'High'), ('Authentication & Security', 5, 'High'), ('Vulnerability Assessment', 5, 'High'), ('Incident Response', 4, 'High'), ('Linux Fundamentals', 4, 'High'), ('CI/CD Pipelines', 4, 'Medium')]),
+    _role('Ethical Hacker', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Simulate authorized adversary attacks against networks, web apps, and APIs to uncover exploitable flaws early.',
+          ['White Hat Hacker', 'Offensive Security Specialist', 'Red Teamer'],
+          [('Vulnerability Assessment', 5, 'High'), ('Network Security', 5, 'High'), ('Scripting (Bash/Python)', 5, 'High'), ('Linux Fundamentals', 5, 'High'), ('Authentication & OAuth', 4, 'High'), ('TCP/IP & Routing Protocols', 4, 'High')]),
+    _role('Penetration Tester', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Execute scoped web, API, network, and cloud penetration tests with reproducible proof-of-concepts and remediation briefs.',
+          ['Pentester', 'Security Penetration Tester', 'AppSec Pentester'],
+          [('Vulnerability Assessment', 5, 'High'), ('Network Security', 5, 'High'), ('Authentication & Security', 5, 'High'), ('Linux Fundamentals', 4, 'High'), ('API Testing', 4, 'High'), ('Writing', 4, 'Medium')]),
+    _role('SOC Analyst', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Monitor 24/7 SIEM logs, triage suspicious alerts, investigate IOCs, and contain security incidents promptly.',
+          ['Security Operations Center Analyst', 'Tier 1/2 SOC Analyst'],
+          [('SIEM & Threat Monitoring', 5, 'High'), ('Incident Response', 5, 'High'), ('Network Security', 5, 'High'), ('Linux Fundamentals', 4, 'High'), ('TCP/IP & Routing Protocols', 4, 'High'), ('Vulnerability Assessment', 4, 'Medium')]),
+    _role('Network Security Engineer', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Deploy and harden next-gen firewalls, IDS/IPS, VPN gateways, Zero-Trust NAC, and encrypted WAN segmentation.',
+          ['Firewall Engineer', 'Network Defense Engineer'],
+          [('Firewalls & VPNs', 5, 'High'), ('Network Security', 5, 'High'), ('TCP/IP & Routing Protocols', 5, 'High'), ('Switching & VLANs', 4, 'High'), ('Network Troubleshooting', 5, 'High'), ('SIEM & Threat Monitoring', 4, 'Medium')]),
+    _role('Information Security Analyst', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Assess cyber risks, run access/vulnerability reviews, maintain ISO 27001/SOC 2 compliance, and educate staff.',
+          ['InfoSec Analyst', 'Cyber Risk Analyst'],
+          [('Security Compliance', 5, 'High'), ('Vulnerability Assessment', 5, 'High'), ('Network Security', 4, 'High'), ('Incident Response', 4, 'High'), ('SIEM & Threat Monitoring', 4, 'High'), ('Corporate Legal, Risk & Compliance', 4, 'Medium')]),
+    _role('Security Architect', 'Cybersecurity & Networking', "Master's Degree",
+          'Architect enterprise Zero-Trust identity, cloud security blueprints, encryption standards, and threat modeling.',
+          ['Cybersecurity Architect', 'Enterprise Security Architect'],
+          [('Network Security', 5, 'High'), ('Identity & Access Management', 5, 'High'), ('Cloud Networking & VPC', 5, 'High'), ('Security Compliance', 5, 'High'), ('Authentication & OAuth', 4, 'High'), ('Systems Analysis', 4, 'High')]),
+    _role('IT Auditor', 'Cybersecurity & Networking', "Bachelor's Degree",
+          'Audit IT general controls (change management, access reviews, disaster recovery), ISO 27001, and SOC 2 evidence.',
+          ['IT Audit Associate', 'CISA IT Auditor', 'Tech Risk Auditor'],
+          [('Security Compliance', 5, 'High'), ('Corporate Legal, Risk & Compliance', 5, 'High'), ('Active Directory & IAM', 4, 'High'), ('Backup & Disaster Recovery', 4, 'High'), ('Identity & Access Management', 4, 'High'), ('Writing', 4, 'Medium')]),
+
+    # Additional G. UI/UX & Creative Design
+    _role('UI Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Design crisp visual interfaces, typography systems, color tokens, icons, and responsive Figma component kits.',
+          ['User Interface Designer', 'Visual UI Designer'],
+          [('Figma', 5, 'High'), ('Design Systems', 5, 'High'), ('Interaction Design', 4, 'High'), ('Web Accessibility', 4, 'High'), ('CSS', 3, 'Medium'), ('Technical Writing & Graphic Media', 4, 'Medium')]),
+    _role('UX Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Conduct user discovery interviews, information architecture, wireframes, interactive prototypes, and usability testing.',
+          ['User Experience Designer', 'UX Researcher & Designer'],
+          [('User Research', 5, 'High'), ('Wireframing & Prototyping', 5, 'High'), ('Usability Testing', 5, 'High'), ('Interaction Design', 5, 'High'), ('Figma', 5, 'High'), ('Web Accessibility', 4, 'High')]),
+    _role('Product Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Own end-to-end digital product design from problem discovery and UX flows to polished UI systems and metrics.',
+          ['Digital Product Designer', 'UX/UI Product Designer'],
+          [('Figma', 5, 'High'), ('User Research', 5, 'High'), ('Wireframing & Prototyping', 5, 'High'), ('Design Systems', 5, 'High'), ('Product Management & Strategy', 4, 'High'), ('Usability Testing', 4, 'High')]),
+    _role('Graphic Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Create brand identities, marketing creatives, print layouts, social visuals, and clean vector illustrations.',
+          ['Visual Designer', 'Brand Graphic Designer'],
+          [('Technical Writing & Graphic Media', 5, 'High'), ('Figma', 4, 'High'), ('Design Systems', 4, 'Medium'), ('Digital Marketing & SEO', 3, 'Medium'), ('Active Listening', 4, 'Medium')]),
+    _role('Web Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Design responsive websites, landing pages, interactive UI layouts, and clean HTML/CSS/Figma handoffs.',
+          ['Website Designer', 'Responsive Web Designer'],
+          [('Figma', 5, 'High'), ('HTML', 5, 'High'), ('CSS', 5, 'High'), ('Responsive Design', 5, 'High'), ('Web Accessibility', 4, 'High'), ('User Research', 3, 'Medium')]),
+    _role('Motion Graphics Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Animate explainer graphics, UI micro-interactions, kinetic typography, and broadcast/social motion assets.',
+          ['Motion Designer', '2D/3D Animator'],
+          [('Technical Writing & Graphic Media', 5, 'High'), ('Interaction Design', 4, 'High'), ('Figma', 4, 'Medium'), ('Time Management', 4, 'Medium'), ('Coordination', 4, 'Medium')]),
+    _role('Video Editor', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Edit product demos, YouTube/social stories, interviews, color grading, sound mixing, and synced subtitles.',
+          ['Post-Production Video Editor', 'Digital Video Producer'],
+          [('Technical Writing & Graphic Media', 5, 'High'), ('Time Management', 4, 'High'), ('Coordination', 4, 'Medium'), ('Critical Thinking', 4, 'Medium'), ('Quality Control Analysis', 4, 'Medium')]),
+    _role('3D Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Model, unwrap, texture, light, and render photorealistic 3D products, scenes, and spatial assets.',
+          ['3D Artist', '3D Modeler & Visualization Designer'],
+          [('Technical Writing & Graphic Media', 5, 'High'), ('Technology Design', 4, 'High'), ('Design Systems', 3, 'Medium'), ('Time Management', 4, 'Medium'), ('Quality Control Analysis', 4, 'Medium')]),
+    _role('Content Designer', 'UI/UX & Creative Design', "Bachelor's Degree",
+          'Shape clear UI microcopy, onboarding guides, information hierarchy, and accessible product language.',
+          ['UX Writer', 'Product Content Strategist'],
+          [('Technical Writing & Graphic Media', 5, 'High'), ('User Research', 4, 'High'), ('Writing', 5, 'High'), ('Usability Testing', 4, 'High'), ('Web Accessibility', 4, 'High')]),
+
+    # Additional H. IT Management & Product
+    _role('Product Manager', 'IT Management & Product', "Bachelor's Degree",
+          'Define product vision, prioritize roadmaps, align UX and engineering around outcomes, and track North Star KPIs.',
+          ['Product Management', 'SaaS Product Manager', 'Technical Product Manager'],
+          [('Product Management & Strategy', 5, 'High'), ('Agile & Scrum', 5, 'High'), ('User Research', 4, 'High'), ('Data Visualization', 4, 'High'), ('Jira', 4, 'Medium'), ('B2B Sales & Account Management', 3, 'Medium')]),
+    _role('Project Manager', 'IT Management & Product', "Bachelor's Degree",
+          'Plan project schedules, budgets, dependencies, risk registers, and cross-functional stakeholder delivery.',
+          ['IT Project Manager', 'Technical Project Manager', 'PMP Project Manager'],
+          [('Agile & Scrum', 5, 'High'), ('Jira', 5, 'High'), ('Coordination', 5, 'High'), ('Management of Financial Resources', 4, 'High'), ('Management of Personnel Resources', 4, 'High'), ('Monitoring', 4, 'High')]),
+    _role('Product Owner', 'IT Management & Product', "Bachelor's Degree",
+          'Own Scrum product backlogs, clear user stories, acceptance criteria, and sprint value maximization.',
+          ['Agile Product Owner', 'Technical Product Owner'],
+          [('Product Management & Strategy', 5, 'High'), ('Agile & Scrum', 5, 'High'), ('Jira', 5, 'High'), ('Systems Analysis', 4, 'High'), ('Test Case Design', 3, 'Medium'), ('Speaking', 4, 'High')]),
+    _role('Technical Lead', 'IT Management & Product', "Bachelor's Degree",
+          'Mentor engineering teams, review architecture and code quality, unblock tricky technical issues, and guide releases.',
+          ['Tech Lead', 'Engineering Team Lead', 'Lead Software Engineer'],
+          [('Systems Analysis', 5, 'High'), ('Python or Java', 5, 'High'), ('Git', 5, 'High'), ('CI/CD Pipelines', 4, 'High'), ('Unit & Integration Testing', 4, 'High'), ('Management of Personnel Resources', 4, 'High')]),
+    _role('IT Consultant', 'IT Management & Product', "Bachelor's Degree",
+          'Advise enterprise clients on technology modernization, cloud/ERP architecture, security, and digital transformation.',
+          ['Technology Consultant', 'Enterprise IT Advisory Consultant'],
+          [('Systems Analysis', 5, 'High'), ('Cloud Platforms (AWS/Azure/GCP)', 4, 'High'), ('Corporate Legal, Risk & Compliance', 4, 'Medium'), ('Speaking', 5, 'High'), ('Problem Solving', 5, 'High'), ('Project Management', 4, 'Medium') if False else ('Agile & Scrum', 4, 'Medium')]),
+    _role('Delivery Manager', 'IT Management & Product', "Master's Degree",
+          'Oversee multi-team software delivery SLAs, client governance, resource utilization, and release predictability.',
+          ['IT Delivery Manager', 'Client Delivery Lead'],
+          [('Product Management & Strategy', 4, 'High'), ('Agile & Scrum', 5, 'High'), ('Management of Personnel Resources', 5, 'High'), ('Management of Financial Resources', 4, 'High'), ('Coordination', 5, 'High'), ('Monitoring', 5, 'High')]),
+    _role('Program Manager', 'IT Management & Product', "Master's Degree",
+          'Coordinate multiple interconnected strategic initiatives, executive dependencies, and multi-quarter budgets.',
+          ['Technical Program Manager (TPM)', 'Enterprise Program Manager'],
+          [('Product Management & Strategy', 5, 'High'), ('Agile & Scrum', 5, 'High'), ('Management of Financial Resources', 5, 'High'), ('Management of Personnel Resources', 5, 'High'), ('Systems Evaluation', 4, 'High'), ('Judgment and Decision Making', 5, 'High')]),
+] + CORPORATE_CAREERS
 
 STARTER_ENRICHMENTS = {
     'Data Analyst': {
@@ -588,12 +962,14 @@ def sync_curated_careers(c):
         found = c.execute('SELECT id, source FROM careers WHERE lower(name)=lower(?)', (item['name'],)).fetchone()
         if found:
             cid = found[0]
-            # Only fill blank education/responsibilities if empty so admin edits stay intact
-            cur_row = c.execute('SELECT education_level, responsibilities FROM careers WHERE id=?', (cid,)).fetchone()
+            # Fill blank education/responsibilities and update category if using legacy Technology and IT label
+            cur_row = c.execute('SELECT education_level, responsibilities, category FROM careers WHERE id=?', (cid,)).fetchone()
             if not (cur_row[0] or ''):
                 c.execute('UPDATE careers SET education_level=? WHERE id=?', (item['education_level'], cid))
             if not (cur_row[1] or ''):
                 c.execute('UPDATE careers SET responsibilities=? WHERE id=?', (item['responsibilities'], cid))
+            if (cur_row[2] or '') in ('', 'Technology and IT', 'Software & Web Development', 'QA & Test Engineering', 'UI/UX & Digital Design', 'Other professional and technical occupations'):
+                c.execute('UPDATE careers SET category=? WHERE id=?', (item['category'], cid))
         else:
             cur = c.execute(
                 '''

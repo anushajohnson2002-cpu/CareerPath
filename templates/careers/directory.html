@@ -7,7 +7,7 @@
   <div class="cp-page-banner mb-4">
     <div class="row align-items-center g-3">
       <div class="col-lg-8">
-        <span class="cp-hero-badge mb-2"><i class="bi bi-compass"></i> {{ total_all }} Individual Careers</span>
+        <span class="cp-hero-badge mb-2"><i class="bi bi-compass"></i> Career Directory</span>
         <h1 class="h2 mb-1">Explore Careers</h1>
         <p class="text-light text-opacity-75 mb-0">
           Find the right career for your interests, skills and goals.
@@ -15,12 +15,12 @@
       </div>
       <div class="col-lg-4 text-lg-end">
         {% if session.get('role') == 'student' %}
-          {% if current_career %}
-            <a class="btn btn-cp-teal" href="{{ url_for('career_detail', cid=current_career.id) }}">
-              <i class="bi bi-check-circle me-1"></i>Current: {{ current_career.name }}
+          {% if selected_careers %}
+            <a class="btn btn-cp-teal text-nowrap" href="{{ url_for('dash') }}">
+              <i class="bi bi-briefcase me-1"></i>My Careers ({{ selected_careers|length }}) &rarr;
             </a>
           {% else %}
-            <a class="btn btn-cp-primary" href="{{ url_for('setup') }}"><i class="bi bi-sliders me-1"></i>Career &amp; Skill Setup</a>
+            <a class="btn btn-cp-primary text-nowrap" href="{{ url_for('dash') }}"><i class="bi bi-grid me-1"></i>Student Dashboard</a>
           {% endif %}
         {% elif not session.get('uid') %}
           <a class="btn btn-cp-teal" href="{{ url_for('register') }}">Create Student Account</a>
@@ -28,6 +28,33 @@
       </div>
     </div>
   </div>
+
+  {% if session.get('role') == 'student' and selected_careers %}
+    <div class="cp-career-switcher mb-4">
+      <span class="cp-mono-label text-white me-1"><i class="bi bi-check2-circle me-1"></i>Selected ({{ selected_careers|length }}):</span>
+      {% for sc in selected_careers %}
+        <div class="d-inline-flex align-items-center gap-1">
+          <a class="cp-switcher-pill {% if current_career and current_career.id == sc.id %}is-active{% endif %}" href="{{ url_for('career_workspace', cid=sc.id) }}">
+            {{ sc.name }}
+          </a>
+          <form method="post" action="{{ url_for('remove_student_career', cid=sc.id) }}" class="m-0">
+            <input type="hidden" name="next" value="careers">
+            <input type="hidden" name="q" value="{{ q }}">
+            <input type="hidden" name="category" value="{{ category }}">
+            <input type="hidden" name="skill" value="{{ skill }}">
+            <input type="hidden" name="education" value="{{ education }}">
+            <input type="hidden" name="page" value="{{ page }}">
+            <button class="btn btn-sm btn-cp-outline py-0 px-1 border-0 text-muted" type="submit" title="Remove {{ sc.name }}" aria-label="Remove {{ sc.name }}">
+              <i class="bi bi-x"></i>
+            </button>
+          </form>
+        </div>
+      {% endfor %}
+      <a class="btn btn-sm btn-cp-primary ms-auto text-nowrap" href="{{ url_for('dash') }}">
+        Open Dashboard <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  {% endif %}
 
   <!-- Search & Multi-Filter Form -->
   <form method="get" action="{{ url_for('careers_directory') }}" class="cp-card p-3 p-md-4 mb-4">
@@ -116,15 +143,15 @@
   <div class="row g-4">
     {% for ca in rows %}
       {% set reqs = skills_map.get(ca.id, []) %}
-      {% set is_selected = current_career and current_career.id == ca.id %}
+      {% set is_selected = ca.id in selected_career_ids %}
       <div class="col-md-6 col-lg-4">
         <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column {% if is_selected %}border-white{% endif %}">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <span class="cp-skill-pill cp-skill-pill-teal">{{ ca.category }}</span>
             {% if is_selected %}
-              <span class="cp-status cp-status-met"><i class="bi bi-check2"></i> Selected</span>
+              <span class="cp-status cp-status-met text-nowrap"><i class="bi bi-check2"></i> Selected</span>
             {% elif ca.education_level %}
-              <span class="cp-skill-pill">{{ ca.education_level }}</span>
+              <span class="cp-skill-pill text-nowrap">{{ ca.education_level }}</span>
             {% endif %}
           </div>
 
@@ -140,7 +167,7 @@
               <div class="cp-mono-label mb-1">Key Skills</div>
               <div class="d-flex flex-wrap gap-1">
                 {% for r in reqs[:4] %}
-                  <span class="cp-skill-pill">{{ r.name }}</span>
+                  <span class="cp-skill-pill">{{ r.name }} &middot; L{{ r.required }}</span>
                 {% endfor %}
                 {% if ca.skill_cnt > 4 %}
                   <span class="cp-skill-pill">+{{ ca.skill_cnt - 4 }} more</span>
@@ -153,19 +180,45 @@
             </div>
           {% endif %}
 
-          <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
-            <a class="btn btn-sm btn-cp-outline" href="{{ url_for('career_detail', cid=ca.id) }}">
-              View Details
-            </a>
-            {% if session.get('role') == 'student' %}
-              <form method="post" action="{{ url_for('select_career', cid=ca.id) }}" class="m-0">
-                <button class="btn btn-sm btn-cp-primary" type="submit">
-                  {{ 'Selected' if is_selected else 'Select Career' }}
-                </button>
-              </form>
-            {% else %}
-              <a class="btn btn-sm btn-cp-primary" href="{{ url_for('career_detail', cid=ca.id) }}">Explore</a>
-            {% endif %}
+          <div class="mt-auto pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="cp-mono-label text-white">{{ ca.skill_cnt }} Required Skill{{ 's' if ca.skill_cnt != 1 else '' }}</span>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+              <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('career_detail', cid=ca.id) }}">
+                View Details
+              </a>
+              {% if session.get('role') == 'student' %}
+                {% if is_selected %}
+                  <a class="btn btn-sm btn-cp-teal text-nowrap" href="{{ url_for('career_workspace', cid=ca.id) }}">
+                    Open
+                  </a>
+                  <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="m-0">
+                    <input type="hidden" name="next" value="careers">
+                    <input type="hidden" name="q" value="{{ q }}">
+                    <input type="hidden" name="category" value="{{ category }}">
+                    <input type="hidden" name="skill" value="{{ skill }}">
+                    <input type="hidden" name="education" value="{{ education }}">
+                    <input type="hidden" name="page" value="{{ page }}">
+                    <button class="btn btn-sm btn-cp-outline text-nowrap" type="submit" title="Remove career">
+                      Remove
+                    </button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('select_career', cid=ca.id) }}" class="m-0">
+                    <input type="hidden" name="next" value="careers">
+                    <input type="hidden" name="q" value="{{ q }}">
+                    <input type="hidden" name="category" value="{{ category }}">
+                    <input type="hidden" name="skill" value="{{ skill }}">
+                    <input type="hidden" name="education" value="{{ education }}">
+                    <input type="hidden" name="page" value="{{ page }}">
+                    <button class="btn btn-sm btn-cp-primary text-nowrap" type="submit">
+                      <i class="bi bi-plus-lg me-1"></i>Select Career
+                    </button>
+                  </form>
+                {% endif %}
+              {% else %}
+                <a class="btn btn-sm btn-cp-primary text-nowrap" href="{{ url_for('career_detail', cid=ca.id) }}">Explore</a>
+              {% endif %}
+            </div>
           </div>
         </div>
       </div>
