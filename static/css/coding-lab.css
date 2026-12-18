@@ -1,0 +1,192 @@
+/* Interactive Coding Lab Window inside Skill Assessments */
+.cp-code-lab {
+  border: 1px solid rgba(191, 212, 255, 0.16);
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(6, 7, 14, 0.92);
+}
+
+.cp-code-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.65rem 0.95rem;
+  background: rgba(15, 18, 34, 0.92);
+  border-bottom: 1px solid rgba(191, 212, 255, 0.12);
+}
+
+.cp-code-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(79, 107, 224, 0.2);
+  border: 1px solid rgba(132, 125, 255, 0.45);
+  color: #dbe6ff;
+}
+
+.cp-code-runtime-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(226, 228, 233, 0.72);
+}
+
+.cp-code-editor-wrap {
+  display: flex;
+  align-items: stretch;
+  background: #05060c;
+  border-bottom: 1px solid rgba(191, 212, 255, 0.12);
+  min-height: 220px;
+  max-height: 360px;
+}
+
+.cp-code-gutter {
+  width: 44px;
+  padding: 0.85rem 0.5rem;
+  background: rgba(11, 13, 24, 0.85);
+  border-right: 1px solid rgba(191, 212, 255, 0.08);
+  color: rgba(184, 188, 196, 0.45);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+  white-space: pre;
+  flex-shrink: 0;
+}
+
+.cp-code-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 220px;
+  padding: 0.85rem 1rem;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: #f5f7ff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+.cp-code-hint-box {
+  padding: 0.65rem 1rem;
+  background: rgba(79, 107, 224, 0.1);
+  border-bottom: 1px solid rgba(191, 212, 255, 0.12);
+  color: #dbe6ff;
+  font-size: 0.85rem;
+}
+
+.cp-code-output-wrap {
+  padding: 0.9rem 1rem;
+  background: rgba(8, 10, 18, 0.96);
+}
+
+.cp-code-output-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.cp-code-console {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: #04050a;
+  border: 1px solid rgba(191, 212, 255, 0.1);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  min-height: 58px;
+  max-height: 190px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cp-code-console.is-error {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.cp-code-preview-frame {
+  width: 100%;
+  height: 180px;
+  border: 1px solid rgba(191, 212, 255, 0.14);
+  border-radius: 10px;
+  background: #0b0d18;
+  margin-top: 0.65rem;
+}
+
+.cp-code-tests-list {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.cp-code-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(15, 18, 32, 0.75);
+  border: 1px solid rgba(191, 212, 255, 0.1);
+  font-size: 0.82rem;
+}
+
+.cp-code-test-row.is-pass {
+  border-color: rgba(34, 197, 94, 0.38);
+  background: rgba(20, 56, 34, 0.42);
+}
+
+.cp-code-test-row.is-fail {
+  border-color: rgba(239, 68, 68, 0.38);
+  background: rgba(66, 20, 24, 0.42);
+}
+
+.cp-sql-table-wrap {
+  margin-top: 0.55rem;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(191, 212, 255, 0.12);
+}
+
+.cp-sql-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.cp-sql-table th,
+.cp-sql-table td {
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid rgba(191, 212, 255, 0.08);
+  text-align: left;
+  color: #f1f5f9;
+}
+
+.cp-sql-table th {
+  background: rgba(19, 23, 44, 0.9);
+  color: #bfd4ff;
+}

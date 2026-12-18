@@ -56,69 +56,37 @@
     </div>
   {% endif %}
 
-  <!-- Search & Multi-Filter Form -->
+  <!-- Search Form -->
   <form method="get" action="{{ url_for('careers_directory') }}" class="cp-card p-3 p-md-4 mb-4">
     <div class="row g-3 align-items-end">
-      <div class="col-lg-4">
-        <label class="form-label small fw-semibold" for="dir-q">Search</label>
+      <div class="col-lg-8">
+        <label class="form-label small fw-semibold" for="dir-q">Search Careers</label>
         <div class="input-group">
           <span class="input-group-text border-end-0"><i class="bi bi-search"></i></span>
           <input class="form-control border-start-0" id="dir-q" type="search" name="q" value="{{ q }}" placeholder="Search careers, job titles or skills...">
         </div>
       </div>
 
-      <div class="col-md-4 col-lg-3">
-        <label class="form-label small fw-semibold" for="dir-cat">Category</label>
-        <select class="form-select" id="dir-cat" name="category">
-          <option value="">All Categories ({{ total_all }})</option>
-          {% for cat, cnt in cat_counts %}
-            <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }} ({{ cnt }})</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="col-md-4 col-lg-2">
-        <label class="form-label small fw-semibold" for="dir-skill">Required Skill</label>
-        <select class="form-select" id="dir-skill" name="skill">
-          <option value="">Any Skill</option>
-          {% for sk_name in filter_skills %}
-            <option value="{{ sk_name }}" {% if skill == sk_name %}selected{% endif %}>{{ sk_name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="col-md-4 col-lg-3">
-        <label class="form-label small fw-semibold" for="dir-edu">Education Level</label>
-        <select class="form-select" id="dir-edu" name="education">
-          <option value="">Any Education Level</option>
-          {% for edu in education_options %}
-            <option value="{{ edu }}" {% if education == edu %}selected{% endif %}>{{ edu }}</option>
-          {% endfor %}
-        </select>
-      </div>
-    </div>
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
-      <div class="d-flex flex-wrap gap-2">
+      <div class="col-lg-4 d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
         <button class="btn btn-cp-primary" type="submit">
-          <i class="bi bi-funnel me-1"></i>Apply Filters
+          <i class="bi bi-search me-1"></i>Search
         </button>
-        {% if q or category or skill or education %}
+        {% if q or category %}
           <a class="btn btn-cp-outline" href="{{ url_for('careers_directory') }}">
-            <i class="bi bi-x-circle me-1"></i>Clear Filters
+            <i class="bi bi-x-circle me-1"></i>Clear
           </a>
         {% endif %}
+        <span class="small text-muted ms-lg-2">20 per page</span>
       </div>
-      <div class="small text-muted">Showing 20 careers per page</div>
     </div>
 
     <!-- Category Quick Pills -->
     <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
-      <a class="cp-filter-pill text-decoration-none {% if not category %}active{% endif %}" href="{{ url_for('careers_directory', q=q, skill=skill, education=education) }}">
+      <a class="cp-filter-pill text-decoration-none {% if not category %}active{% endif %}" href="{{ url_for('careers_directory', q=q) }}">
         All ({{ total_all }})
       </a>
       {% for cat, cnt in cat_counts %}
-        <a class="cp-filter-pill text-decoration-none {% if category == cat %}active{% endif %}" href="{{ url_for('careers_directory', q=q, category=cat, skill=skill, education=education) }}">
+        <a class="cp-filter-pill text-decoration-none {% if category == cat %}active{% endif %}" href="{{ url_for('careers_directory', q=q, category=cat) }}">
           {{ cat }} ({{ cnt }})
         </a>
       {% endfor %}
@@ -204,12 +172,6 @@
                   </form>
                 {% else %}
                   <form method="post" action="{{ url_for('select_career', cid=ca.id) }}" class="m-0">
-                    <input type="hidden" name="next" value="careers">
-                    <input type="hidden" name="q" value="{{ q }}">
-                    <input type="hidden" name="category" value="{{ category }}">
-                    <input type="hidden" name="skill" value="{{ skill }}">
-                    <input type="hidden" name="education" value="{{ education }}">
-                    <input type="hidden" name="page" value="{{ page }}">
                     <button class="btn btn-sm btn-cp-primary text-nowrap" type="submit">
                       <i class="bi bi-plus-lg me-1"></i>Select Career
                     </button>

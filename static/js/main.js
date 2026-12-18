@@ -108,4 +108,16 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   }
+
+  // Compact floating corner toasts: manual close + auto-dismiss
+  document.querySelectorAll('.cp-toast').forEach((toast) => {
+    const dismiss = () => {
+      if (toast.classList.contains('is-hiding')) return;
+      toast.classList.add('is-hiding');
+      setTimeout(() => toast.remove(), 220);
+    };
+    const closeBtn = toast.querySelector('[data-toast-close]');
+    if (closeBtn) closeBtn.addEventListener('click', dismiss);
+    setTimeout(dismiss, 4500);
+  });
 });

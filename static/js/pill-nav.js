@@ -117,6 +117,16 @@
         triggerSlot.setAttribute('data-submenu-open', '');
         var btn = triggerSlot.querySelector('.pill-nav__item[aria-expanded]');
         if (btn) btn.setAttribute('aria-expanded', 'true');
+        var container = host.querySelector('.container');
+        if (container) {
+          var hostRect = container.getBoundingClientRect();
+          var btnRect = triggerSlot.getBoundingClientRect();
+          var panelW = panel.offsetWidth || 220;
+          var halfW = panelW / 2;
+          var rawCenter = btnRect.left + btnRect.width / 2 - hostRect.left;
+          var clampedCenter = clamp(rawCenter, halfW + 8, Math.max(halfW + 8, hostRect.width - halfW - 8));
+          panel.style.left = clampedCenter + 'px';
+        }
       }
     }
 

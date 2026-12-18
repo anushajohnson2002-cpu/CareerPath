@@ -162,6 +162,7 @@ def ensure_schema(c):
     CREATE TABLE IF NOT EXISTS courses(id SERIAL PRIMARY KEY,title TEXT,description TEXT,platform TEXT,skill_id INTEGER,level TEXT,url TEXT);
     CREATE TABLE IF NOT EXISTS student_career(id SERIAL PRIMARY KEY,user_id INTEGER,career_id INTEGER);
     CREATE TABLE IF NOT EXISTS student_skills(user_id INTEGER,skill_id INTEGER,PRIMARY KEY(user_id,skill_id));
+    CREATE TABLE IF NOT EXISTS student_career_skills(user_id INTEGER,career_id INTEGER,skill_id INTEGER,PRIMARY KEY(user_id,career_id,skill_id));
     CREATE TABLE IF NOT EXISTS results(id SERIAL PRIMARY KEY,user_id INTEGER,skill_id INTEGER,score DOUBLE PRECISION,level INTEGER,created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS assessments(
         id SERIAL PRIMARY KEY,

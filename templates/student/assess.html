@@ -30,11 +30,12 @@
       {% set q_total = q_counts.get(s.id, 0) %}
       {% set diffs = diff_counts.get(s.id, {'Beginner': 0, 'Intermediate': 0, 'Advanced': 0}) %}
       {% set a_meta = assessments_map.get(s.id) %}
+      {% set has_coding = coding_skills is defined and s.id in coding_skills %}
       <div class="col-md-6 col-lg-4">
         <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-start mb-3">
-            <div class="cp-icon-box"><i class="bi bi-journal-check"></i></div>
-            {% if q_total == 0 %}
+            <div class="cp-icon-box"><i class="bi {{ 'bi-code-square' if has_coding else 'bi-journal-check' }}"></i></div>
+            {% if q_total == 0 and not has_coding %}
               <span class="cp-status cp-status-gap">Pending</span>
             {% elif latest_res %}
               <span class="cp-status cp-status-met">Level {{ latest_res.level }}/5</span>
@@ -44,11 +45,14 @@
           </div>
 
           <h4 class="h5 mb-1">{{ a_meta.title if a_meta and a_meta.title else (s.name ~ ' Assessment') }}</h4>
-          {% if ca and s.id in career_skill_ids %}
-            <div class="mb-2">
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            {% if ca and s.id in career_skill_ids %}
               <span class="cp-skill-pill cp-skill-pill-teal">Required for {{ ca.name }}</span>
-            </div>
-          {% endif %}
+            {% endif %}
+            {% if has_coding %}
+              <span class="cp-skill-pill cp-skill-pill-indigo"><i class="bi bi-code-slash"></i> Coding Lab</span>
+            {% endif %}
+          </div>
           <p class="small text-muted mb-2">
             {% if q_total > 0 %}
               <strong>{{ q_total }}</strong> question{{ 's' if q_total != 1 else '' }}
@@ -71,7 +75,7 @@
           {% endif %}
 
           <div class="mt-auto">
-            {% if q_total > 0 %}
+            {% if q_total > 0 or has_coding %}
               <a class="btn {{ 'btn-cp-outline' if latest_res else 'btn-cp-primary' }} w-100" href="{{ url_for('test', sid=s.id, career=ca.id) if ca else url_for('test', sid=s.id) }}">
                 <i class="bi bi-play-circle me-1"></i>{{ 'Retake Assessment' if latest_res else 'Start Assessment' }}
               </a>

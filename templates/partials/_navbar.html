@@ -23,7 +23,7 @@
       {'label': 'Admin Console', 'href': url_for('admin'), 'active': request.endpoint == 'admin'},
       {'label': 'Manage', 'submenu': 'manage', 'active': request.endpoint in ['add_career', 'edit_career', 'add_question', 'edit_question', 'add_course']},
       {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
-      {'label': session.get('name', 'Admin').split()[0], 'submenu': 'admin-account', 'active': false}
+      {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
     ] %}
     {% set submenus = {
       'manage': [
@@ -31,10 +31,6 @@
         {'label': 'Add Career', 'href': url_for('add_career'), 'active': request.endpoint == 'add_career'},
         {'label': 'Add Question', 'href': url_for('add_question'), 'active': request.endpoint == 'add_question'},
         {'label': 'Add Course', 'href': url_for('add_course'), 'active': request.endpoint == 'add_course'}
-      ],
-      'admin-account': [
-        {'label': session.get('name', 'Administrator'), 'href': url_for('admin'), 'active': false},
-        {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
       ]
     } %}
   {% else %}
@@ -43,7 +39,7 @@
       {'label': 'Dashboard', 'href': url_for('dash'), 'active': request.endpoint in ['dash', 'career_workspace']},
       {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
       {'label': 'My Learning', 'submenu': 'learning', 'active': request.endpoint in ['setup', 'assess', 'test', 'results', 'roadmap']},
-      {'label': session.get('name', 'Student').split()[0], 'submenu': 'account', 'active': false}
+      {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
     ] %}
     {% set submenus = {
       'learning': [
@@ -51,10 +47,6 @@
         {'label': 'Skill Tests', 'href': url_for('assess', career=active_cid) if active_cid else url_for('assess'), 'active': request.endpoint in ['assess', 'test']},
         {'label': 'Gap Report', 'href': url_for('results', career=active_cid) if active_cid else url_for('results'), 'active': request.endpoint == 'results'},
         {'label': 'My Roadmap', 'href': url_for('roadmap', career=active_cid) if active_cid else url_for('roadmap'), 'active': request.endpoint == 'roadmap'}
-      ],
-      'account': [
-        {'label': session.get('name', 'Student'), 'href': url_for('dash'), 'active': false},
-        {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
       ]
     } %}
   {% endif %}
@@ -91,7 +83,7 @@
       aria-label="Main"
     >
       <span class="pill-nav__logo pill-nav__surface">
-        <a href="{{ brand_href }}" class="pill-nav__logo-link" aria-label="CareerPath Home">
+        <div class="pill-nav__logo-link" aria-label="CareerPath">
           <span class="pill-nav__mark">
             <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <defs>
@@ -110,7 +102,7 @@
             </svg>
           </span>
           <span class="pill-nav__brand-name">Career<span>Path</span></span>
-        </a>
+        </div>
         <span class="pill-nav__rim"></span>
       </span>
 

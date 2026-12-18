@@ -117,6 +117,7 @@
   text-decoration: none;
   white-space: nowrap;
   outline: none;
+  cursor: default;
 }
 
 .pill-nav__logo-link:focus-visible,
@@ -135,7 +136,7 @@
 }
 
 .pill-nav__logo-link:hover .pill-nav__mark {
-  transform: scale(1.06);
+  transform: none;
 }
 
 .pill-nav__mark svg {

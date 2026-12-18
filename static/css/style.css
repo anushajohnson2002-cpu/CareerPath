@@ -1188,3 +1188,138 @@ a:hover {
 .cp-auth-submit:active {
   transform: translateY(0);
 }
+
+/* Compact Floating Top-Right Toasts */
+.cp-toast-stack {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.cp-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 260px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(13, 14, 17, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
+  color: #f5f5f7;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  pointer-events: auto;
+  animation: cpToastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.cp-toast.is-hiding {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.cp-toast-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+}
+
+.cp-toast-badge--success {
+  background: #a7f3d0;
+  color: #064e3b;
+}
+
+.cp-toast-badge--warning {
+  background: #fde68a;
+  color: #78350f;
+}
+
+.cp-toast-badge--danger {
+  background: #fecaca;
+  color: #7f1d1d;
+}
+
+.cp-toast-badge--info {
+  background: #bae6fd;
+  color: #0c4a6e;
+}
+
+.cp-toast-msg {
+  flex: 1;
+  color: #f5f5f7;
+  font-weight: 400;
+}
+
+.cp-toast-close {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 2px 4px;
+  margin-left: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  transition: color 0.16s ease;
+}
+
+.cp-toast-close:hover {
+  color: #ffffff;
+}
+
+@keyframes cpToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Compact Inner-App Density so more content fits cleanly on screen */
+main > .container.py-4.py-lg-5 {
+  padding-top: 1.15rem !important;
+  padding-bottom: 1.75rem !important;
+}
+
+.cp-page-banner {
+  padding: 1.15rem 1.35rem !important;
+}
+
+.cp-card.p-4 {
+  padding: 1.1rem 1.25rem !important;
+}
+
+.cp-stat-card {
+  padding: 0.95rem 1.1rem !important;
+}
+
+.cp-table thead th {
+  padding: 0.65rem 0.85rem !important;
+}
+
+.cp-table tbody td {
+  padding: 0.62rem 0.85rem !important;
+}
+
+.cp-dark-inset.p-3 {
+  padding: 0.65rem 0.85rem !important;
+}

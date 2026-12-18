@@ -11,6 +11,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from coding_challenges import CHALLENGES, get_coding_challenges_for_skill, is_coding_skill
 from curated_careers import CURATED_CAREERS, sync_curated_careers
 from db_compat import IntegrityError, get_connection
 from import_onet import CATEGORIES, EDUCATION_LEVEL_ORDER, classify_category, ensure_schema
@@ -167,6 +168,22 @@ def latest(c, u, s):
     return c.execute('SELECT * FROM results WHERE user_id=? AND skill_id=? ORDER BY id DESC LIMIT 1', (u, s)).fetchone()
 
 
+def _workspace_skill_rows(c, user_id, career_id):
+    """Return skills selected specifically for a student's career workspace."""
+    if not career_id:
+        return []
+    return c.execute(
+        '''
+        SELECT s.id, s.name
+        FROM student_career_skills scs
+        JOIN skills s ON s.id = scs.skill_id
+        WHERE scs.user_id = ? AND scs.career_id = ?
+        ORDER BY s.name
+        ''',
+        (user_id, career_id),
+    ).fetchall()
+
+
 def compute_skill_gaps(c, user_id, career_id):
     """Build skill gap rows and summary status counts for a student and target career."""
     req = c.execute(
@@ -182,10 +199,7 @@ def compute_skill_gaps(c, user_id, career_id):
         ''',
         (career_id,),
     ).fetchall()
-    selected_ids = {
-        r['skill_id']
-        for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (user_id,)).fetchall()
-    }
+    selected_ids = {r['id'] for r in _workspace_skill_rows(c, user_id, career_id)}
     latest_by_skill = {
         r['skill_id']: r
         for r in c.execute(
@@ -569,6 +583,7 @@ def select_career(cid):
 
     u = session['uid']
     add_student_career(c, u, cid)
+    session['active_career_id'] = cid
     c.commit()
     c.close()
 
@@ -705,16 +720,11 @@ def logout():
 
 def _career_workspace_context(c, u, ca, all_sk=None, all_rs=None, all_tracked=None):
     """Build per-career metrics, gap analysis, assessment status, and course lists."""
-    sk = all_sk if all_sk is not None else c.execute(
-        'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
-        (u,),
-    ).fetchall()
-    rs = all_rs if all_rs is not None else c.execute(
+    sk = _workspace_skill_rows(c, u, ca['id']) if ca else []
+    rs_all = all_rs if all_rs is not None else c.execute(
         'SELECT s.id,s.name,r.score,r.level FROM results r JOIN skills s ON s.id=r.skill_id WHERE r.user_id=? AND r.id IN (SELECT MAX(id) FROM results WHERE user_id=? GROUP BY skill_id) ORDER BY s.name',
         (u, u),
     ).fetchall()
-    assessed_ids = {r['id'] for r in rs}
-    pending_skills = [s for s in sk if s['id'] not in assessed_ids]
 
     gap_rows, gap_counts = ([], {'met': 0, 'weak': 0, 'missing': 0, 'pending': 0})
     if ca:
@@ -736,6 +746,10 @@ def _career_workspace_context(c, u, ca, all_sk=None, all_rs=None, all_tracked=No
 
     req_skill_ids = {g['id'] for g in gap_rows}
     req_skill_names = {g['name'] for g in gap_rows}
+    workspace_skill_ids = req_skill_ids | {s['id'] for s in sk}
+    rs = [r for r in rs_all if r['id'] in workspace_skill_ids]
+    assessed_ids = {r['id'] for r in rs}
+    pending_skills = [s for s in sk if s['id'] not in assessed_ids]
 
     all_tracked_rows = all_tracked if all_tracked is not None else c.execute(
         'SELECT co.id,co.title,co.platform,co.level,s.name AS skill,p.status FROM progress p JOIN courses co ON co.id=p.course_id JOIN skills s ON s.id=co.skill_id WHERE p.user_id=? ORDER BY p.updated DESC',
@@ -792,7 +806,7 @@ def dash():
         session.pop('active_career_id', None)
 
     sk = c.execute(
-        'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
+        'SELECT DISTINCT s.id,s.name FROM student_career_skills scs JOIN skills s ON s.id=scs.skill_id WHERE scs.user_id=? ORDER BY s.name',
         (u,),
     ).fetchall()
     rs = c.execute(
@@ -811,16 +825,16 @@ def dash():
         'in_progress': sum(1 for t in all_tracked if t['status'] == 'In Progress'),
     }
 
-    sk_ids = {s['id'] for s in sk}
     career_cards = []
     for ca in selected_careers:
         ctx = _career_workspace_context(c, u, ca, all_sk=sk, all_rs=rs, all_tracked=all_tracked)
+        ws_sk_ids = {s['id'] for s in ctx['sk']}
         career_cards.append({
             'career': ca,
             'req_count': ctx['req_count'],
             'gap_counts': ctx['gap_counts'],
             'readiness_pct': ctx['readiness_pct'],
-            'selected_req_cnt': sum(1 for g in ctx['gap_rows'] if g['id'] in sk_ids),
+            'selected_req_cnt': sum(1 for g in ctx['gap_rows'] if g['id'] in ws_sk_ids),
             'assessed_req_cnt': sum(1 for g in ctx['gap_rows'] if g['assessed'] is not None),
             'top_skills': [g['name'] for g in ctx['gap_rows'][:4]],
             'progress_summary': ctx['progress_summary'],
@@ -1014,9 +1028,16 @@ def setup():
             flash('Choose a career and at least one current skill.', 'warning')
         else:
             add_student_career(c, u, cid)
-            c.execute('DELETE FROM student_skills WHERE user_id=?', (u,))
-            for x in ids:
-                c.execute('INSERT OR IGNORE INTO student_skills(user_id, skill_id) VALUES(?,?)', (u, int(x)))
+            session['active_career_id'] = cid
+            c.execute('DELETE FROM student_career_skills WHERE user_id=? AND career_id=?', (u, cid))
+            clean_ids = sorted({int(x) for x in ids})
+            if clean_ids:
+                vals = ', '.join(['(?,?,?)'] * len(clean_ids))
+                flat = [v for sid_val in clean_ids for v in (u, cid, sid_val)]
+                c.execute(
+                    f'INSERT INTO student_career_skills(user_id, career_id, skill_id) VALUES {vals} ON CONFLICT DO NOTHING',
+                    flat,
+                )
             c.commit()
             flash('Career and current skills saved.', 'success')
             c.close()
@@ -1031,9 +1052,7 @@ def setup():
     selected_career_obj = next((ca for ca in careers if ca['id'] == preselected_career_id), current_career)
     required_skill_order, related_items = _career_skill_groups(c, selected_career_obj)
     required_skill_ids = set(required_skill_order)
-    selected_skill_ids = {
-        r['skill_id'] for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (u,)).fetchall()
-    }
+    selected_skill_ids = {r['id'] for r in _workspace_skill_rows(c, u, preselected_career_id)}
     skills_by_id = {s['id']: s for s in skills}
     recommended_skills = [skills_by_id[sid] for sid in required_skill_order if sid in skills_by_id]
     related_skills = [(skills_by_id[sid], tier) for sid, tier in related_items if sid in skills_by_id]
@@ -1071,10 +1090,7 @@ def assess():
             for r in c.execute('SELECT skill_id FROM career_skills WHERE career_id=?', (ca['id'],)).fetchall()
         }
 
-    skills = c.execute(
-        'SELECT s.id,s.name FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name',
-        (u,),
-    ).fetchall()
+    skills = _workspace_skill_rows(c, u, ca['id']) if ca else []
     if career_skill_ids:
         skills = sorted(skills, key=lambda s: (0 if s['id'] in career_skill_ids else 1, s['name']))
 
@@ -1099,6 +1115,7 @@ def assess():
         for r in c.execute('SELECT * FROM assessments').fetchall()
     }
     latest_map = {s['id']: latest(c, u, s['id']) for s in skills}
+    coding_skills = {s['id'] for s in skills if is_coding_skill(s['name'])}
     c.close()
     return render_template(
         'student/assess.html',
@@ -1109,6 +1126,7 @@ def assess():
         diff_counts=diff_counts,
         assessments_map=assessments_map,
         latest_map=latest_map,
+        coding_skills=coding_skills,
     )
 
 
@@ -1121,34 +1139,49 @@ def test(sid):
     ca = career_for(c, session['uid'], requested_cid)
     if ca:
         session['active_career_id'] = ca['id']
-    allowed = c.execute(
-        'SELECT s.* FROM student_skills ss JOIN skills s ON s.id=ss.skill_id WHERE ss.user_id=? AND s.id=?',
-        (session['uid'], sid),
-    ).fetchone()
+    if ca:
+        allowed = c.execute(
+            'SELECT s.* FROM student_career_skills scs JOIN skills s ON s.id=scs.skill_id WHERE scs.user_id=? AND scs.career_id=? AND s.id=?',
+            (session['uid'], ca['id'], sid),
+        ).fetchone()
+    else:
+        allowed = c.execute(
+            'SELECT s.* FROM student_career_skills scs JOIN skills s ON s.id=scs.skill_id WHERE scs.user_id=? AND s.id=? LIMIT 1',
+            (session['uid'], sid),
+        ).fetchone()
     if not allowed:
         c.close()
         flash('You can only assess selected skills.', 'danger')
         return redirect(url_for('assess', career=ca['id']) if ca else url_for('assess'))
 
     session_key = f'test_qids_{sid}'
+    coding_session_key = f'test_cids_{sid}'
     if request.method == 'POST':
         qids = session.get(session_key) or []
-        if not qids:
+        cids = session.get(coding_session_key) or []
+        if not qids and not cids:
             c.close()
             return redirect(url_for('results', career=ca['id']) if ca else url_for('results'))
-        ph = ','.join('?' for _ in qids)
-        qs = c.execute(
-            f'SELECT * FROM questions WHERE skill_id=? AND id IN ({ph})',
-            (sid, *qids),
-        ).fetchall()
+        if qids:
+            ph = ','.join('?' for _ in qids)
+            qs = c.execute(
+                f'SELECT * FROM questions WHERE skill_id=? AND id IN ({ph})',
+                (sid, *qids),
+            ).fetchall()
+        else:
+            qs = []
+        coding_challenges = [CHALLENGES[cid] for cid in cids if cid in CHALLENGES]
     else:
+        coding_challenges = get_coding_challenges_for_skill(allowed['name'])
+        mcq_limit = max(1, 10 - len(coding_challenges)) if coding_challenges else 10
         qs = c.execute('''
             SELECT * FROM questions
             WHERE skill_id=? AND COALESCE(is_active, 1)=1
             ORDER BY RANDOM()
-            LIMIT 10
-        ''', (sid,)).fetchall()
+            LIMIT ?
+        ''', (sid, mcq_limit)).fetchall()
         session[session_key] = [q['id'] for q in qs]
+        session[coding_session_key] = [ch['id'] for ch in coding_challenges]
 
     assessment = c.execute('SELECT * FROM assessments WHERE skill_id=?', (sid,)).fetchone()
     if not assessment:
@@ -1160,17 +1193,31 @@ def test(sid):
         assessment = c.execute('SELECT * FROM assessments WHERE skill_id=?', (sid,)).fetchone()
 
     if request.method == 'POST':
-        if not qs:
+        if not qs and not coding_challenges:
             c.close()
             flash('This skill assessment is currently Pending validation.', 'warning')
             return redirect(url_for('assess', career=ca['id']) if ca else url_for('assess'))
-        correct = sum(
+        mcq_correct = sum(
             1
             for q in qs
             if (request.form.get(str(q['id'])) or '').strip().upper() == (q['answer'] or '').strip().upper()
         )
-        total = len(qs)
-        score = round(correct / total * 100, 2)
+        coding_earned = 0.0
+        for ch in coding_challenges:
+            cid = ch['id']
+            raw_score = request.form.get(f'coding_score_{cid}')
+            if raw_score is not None:
+                try:
+                    val = max(0.0, min(1.0, float(raw_score)))
+                except (TypeError, ValueError):
+                    val = 0.0
+            else:
+                val = 1.0 if request.form.get(f'coding_passed_{cid}') == '1' else 0.0
+            coding_earned += val
+        earned = mcq_correct + coding_earned
+        correct = round(earned)
+        total = len(qs) + len(coding_challenges)
+        score = round(earned / total * 100, 2)
         lv = level(score)
         c.execute(
             'INSERT INTO results(user_id,skill_id,assessment_id,correct_count,total_questions,score,level) VALUES(?,?,?,?,?,?,?)',
@@ -1178,6 +1225,7 @@ def test(sid):
         )
         c.commit()
         session.pop(session_key, None)
+        session.pop(coding_session_key, None)
         session.pop('_flashes', None)
         c.close()
         flash(
@@ -1186,7 +1234,14 @@ def test(sid):
         )
         return redirect(url_for('results', career=ca['id']) if ca else url_for('results'))
     c.close()
-    return render_template('student/test.html', skill=allowed, assessment=assessment, qs=qs, ca=ca)
+    return render_template(
+        'student/test.html',
+        skill=allowed,
+        assessment=assessment,
+        qs=qs,
+        coding_challenges=coding_challenges,
+        ca=ca,
+    )
 
 
 @app.route('/results')
@@ -1232,10 +1287,7 @@ def _build_roadmap_recs(c, u, ca):
         'SELECT s.id,s.name,cs.required,cs.priority FROM career_skills cs JOIN skills s ON s.id=cs.skill_id WHERE cs.career_id=?',
         (ca['id'],),
     ).fetchall()
-    selected_ids = {
-        r['skill_id']
-        for r in c.execute('SELECT skill_id FROM student_skills WHERE user_id=?', (u,)).fetchall()
-    }
+    selected_ids = {r['id'] for r in _workspace_skill_rows(c, u, ca['id'])}
     latest_by_skill = {
         r['skill_id']: r
         for r in c.execute(

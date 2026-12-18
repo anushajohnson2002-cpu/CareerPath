@@ -1,74 +1,108 @@
 {% extends 'base.html' %}
 {% block title %}{{ skill.name }} Assessment — CareerPath{% endblock %}
+{% set has_coding = coding_challenges is defined and coding_challenges|length > 0 %}
+{% set total_items = (qs|length) + (coding_challenges|length if has_coding else 0) %}
+
+{% block head_extra %}
+{% if has_coding %}
+<link href="{{ url_for('static', filename='css/coding-lab.css') }}" rel="stylesheet">
+{% endif %}
+{% endblock %}
 
 {% block content %}
-<div class="container py-4 py-lg-5" style="max-width: 900px;">
-  {% if ca %}
-    <div class="cp-career-switcher mb-4">
-      <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('assess', career=ca.id) }}">
-        <i class="bi bi-arrow-left me-1"></i>Assessments ({{ ca.name }})
-      </a>
-      <a class="cp-switcher-pill" href="{{ url_for('career_workspace', cid=ca.id) }}">Workspace</a>
-    </div>
-  {% endif %}
+<div class="container py-3 py-lg-4" style="max-width: 1260px;">
+  {% if total_items > 0 %}
+    <div class="row g-4 align-items-start">
+      <!-- Left Column: Assessment Info, Progress & Question Navigator -->
+      <div class="col-lg-4">
+        <div class="d-flex flex-column gap-3" style="position: sticky; top: 86px;">
+          {% if ca %}
+            <div class="cp-career-switcher mb-0">
+              <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('assess', career=ca.id) }}">
+                <i class="bi bi-arrow-left me-1"></i>Assessments ({{ ca.name }})
+              </a>
+              <a class="cp-switcher-pill" href="{{ url_for('career_workspace', cid=ca.id) }}">Workspace</a>
+            </div>
+          {% endif %}
 
-  <div class="cp-page-banner mb-4">
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
-      <div>
-        <span class="cp-hero-badge mb-2"><i class="bi bi-ui-checks-grid"></i> Skill Assessment</span>
-        <h1 class="h2 mb-1">{{ assessment.title if assessment and assessment.title else (skill.name ~ ' Assessment') }}</h1>
-        <p class="text-light text-opacity-75 mb-0">
-          {{ assessment.description if assessment and assessment.description else 'Answer all multiple-choice questions below to determine your estimated 0–5 proficiency level.' }}
-        </p>
-      </div>
-      <div class="cp-hero-badge px-3 py-2 flex-shrink-0">
-        {{ qs|length }} Question{{ 's' if qs|length != 1 else '' }}
-      </div>
-    </div>
-  </div>
+          <div class="cp-page-banner mb-0">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <span class="cp-hero-badge"><i class="bi bi-ui-checks-grid"></i> Skill Assessment</span>
+              <span class="cp-hero-badge px-2 py-1">
+                {{ total_items }} Item{{ 's' if total_items != 1 else '' }}
+              </span>
+            </div>
+            <h1 class="h3 mb-1">{{ assessment.title if assessment and assessment.title else (skill.name ~ ' Assessment') }}</h1>
+            <p class="small text-light text-opacity-75 mb-0">
+              {{ assessment.description if assessment and assessment.description else 'Answer all multiple-choice questions below to determine your estimated 0–5 proficiency level.' }}
+            </p>
+            {% if has_coding %}
+              <div class="mt-2">
+                <span class="cp-skill-pill cp-skill-pill-indigo"><i class="bi bi-code-slash"></i> Includes Coding Lab</span>
+              </div>
+            {% endif %}
+          </div>
 
-  {% if qs %}
-    <div class="cp-card p-3 p-md-4 mb-3">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <span class="cp-mono-label" id="cpQuizStepLabel">Question 1 of {{ qs|length }}</span>
-        <span class="cp-mono-label text-white" id="cpQuizAnsweredLabel">0 / {{ qs|length }} answered</span>
-      </div>
-      <div class="cp-progress mb-3" role="progressbar" aria-label="Assessment progress">
-        <div class="cp-progress-bar" id="cpQuizProgressBar" style="width: {{ (100 / (qs|length))|round|int }}%"></div>
+          <div class="cp-card p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <span class="cp-mono-label" id="cpQuizStepLabel">Item 1 of {{ total_items }}</span>
+              <span class="cp-mono-label text-white" id="cpQuizAnsweredLabel">0 / {{ total_items }} completed</span>
+            </div>
+            <div class="cp-progress mb-3" role="progressbar" aria-label="Assessment progress">
+              <div class="cp-progress-bar" id="cpQuizProgressBar" style="width: {{ (100 / total_items)|round|int }}%"></div>
+            </div>
+
+            <div class="cp-mono-label mb-2">Jump to:</div>
+            <div class="d-flex flex-wrap gap-1 align-items-center" aria-label="Question Navigation">
+              {% for q in qs %}
+                <button
+                  type="button"
+                  class="btn btn-sm {{ 'btn-cp-primary' if loop.first else 'btn-cp-outline' }} cp-qnav-btn"
+                  data-q-index="{{ loop.index0 }}"
+                  data-q-id="{{ q.id }}"
+                  style="min-width: 36px;"
+                >
+                  {{ loop.index }}
+                </button>
+              {% endfor %}
+              {% if has_coding %}
+                {% for ch in coding_challenges %}
+                  {% set c_idx = (qs|length) + loop.index0 %}
+                  <button
+                    type="button"
+                    class="btn btn-sm {{ 'btn-cp-primary' if (qs|length == 0 and loop.first) else 'btn-cp-outline' }} cp-qnav-btn"
+                    data-q-index="{{ c_idx }}"
+                    data-challenge-id="{{ ch.id }}"
+                    title="Coding Challenge {{ loop.index }}: {{ ch.title }}"
+                    style="min-width: 46px;"
+                  >
+                    <i class="bi bi-code-slash me-1"></i>{{ loop.index }}
+                  </button>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="d-flex flex-wrap gap-1 align-items-center" aria-label="Question Navigation">
-        <span class="cp-mono-label me-2">Jump to:</span>
-        {% for q in qs %}
-          <button
-            type="button"
-            class="btn btn-sm {{ 'btn-cp-primary' if loop.first else 'btn-cp-outline' }} cp-qnav-btn"
-            data-q-index="{{ loop.index0 }}"
-            data-q-id="{{ q.id }}"
-            style="min-width: 36px;"
-          >
-            {{ loop.index }}
-          </button>
-        {% endfor %}
-      </div>
-    </div>
+      <!-- Right Column: Active Question / Coding Lab + Controls -->
+      <div class="col-lg-8">
+        <div class="alert alert-warning d-none mb-3" id="cpQuizValidationAlert" role="alert">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          <span id="cpQuizValidationText">Please answer all questions before submitting.</span>
+        </div>
 
-    <div class="alert alert-warning d-none" id="cpQuizValidationAlert" role="alert">
-      <i class="bi bi-exclamation-triangle me-1"></i>
-      <span id="cpQuizValidationText">Please answer all questions before submitting.</span>
-    </div>
-
-    <form id="cpAssessmentForm" method="post" action="{{ url_for('test', sid=skill.id) }}">
+        <form id="cpAssessmentForm" method="post" action="{{ url_for('test', sid=skill.id) }}">
       {% if ca %}
         <input type="hidden" name="career_id" value="{{ ca.id }}">
       {% endif %}
       {% for q in qs %}
         {% set q_idx = loop.index0 %}
         {% set diff = q.difficulty_level or 'Beginner' %}
-        <div class="cp-card p-4 cp-question-slide {{ '' if loop.first else 'd-none' }}" data-slide-index="{{ q_idx }}" data-q-id="{{ q.id }}">
+        <div class="cp-card p-4 cp-question-slide {{ '' if loop.first else 'd-none' }}" data-slide-index="{{ q_idx }}" data-slide-type="mcq" data-q-id="{{ q.id }}">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <span class="cp-skill-pill">Q{{ loop.index }} of {{ qs|length }}</span>
+              <span class="cp-skill-pill">Q{{ loop.index }} of {{ total_items }}</span>
               <span class="cp-status {% if diff == 'Beginner' %}cp-status-met{% elif diff == 'Intermediate' %}cp-status-weak{% else %}cp-status-pending{% endif %}">
                 {{ diff }}
               </span>
@@ -90,16 +124,101 @@
         </div>
       {% endfor %}
 
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+      {% if has_coding %}
+        {% for ch in coding_challenges %}
+          {% set c_idx = (qs|length) + loop.index0 %}
+          {% set diff = ch.difficulty or 'Beginner' %}
+          <input type="hidden" name="coding_ran_{{ ch.id }}" value="0">
+          <input type="hidden" name="coding_passed_{{ ch.id }}" value="0">
+          <input type="hidden" name="coding_score_{{ ch.id }}" value="0">
+
+          <div
+            class="cp-card p-4 cp-question-slide {{ '' if (qs|length == 0 and loop.first) else 'd-none' }}"
+            data-slide-index="{{ c_idx }}"
+            data-slide-type="coding"
+            data-challenge-id="{{ ch.id }}"
+          >
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="cp-skill-pill cp-skill-pill-indigo"><i class="bi bi-code-slash"></i> Coding {{ loop.index }}</span>
+                <span class="cp-status {% if diff == 'Beginner' %}cp-status-met{% elif diff == 'Intermediate' %}cp-status-weak{% else %}cp-status-pending{% endif %}">
+                  {{ diff }}
+                </span>
+              </div>
+              <span class="cp-status cp-status-pending cp-code-summary-badge">Not Run</span>
+            </div>
+
+            <h3 class="h5 text-white mb-2">{{ ch.title }}</h3>
+            <p class="text-muted mb-3">{{ ch.prompt }}</p>
+
+            <div
+              class="cp-code-lab"
+              data-challenge-id="{{ ch.id }}"
+              data-language="{{ ch.language }}"
+              data-starter-code='{{ ch.starter_code|tojson }}'
+              data-setup-sql='{{ (ch.setup_sql or "")|tojson }}'
+              data-test-cases='{{ ch.test_cases|tojson }}'
+            >
+              <div class="cp-code-toolbar">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="cp-code-lang-pill">{{ ch.language }}</span>
+                  <span class="cp-code-runtime-status">Ready</span>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  {% if ch.hint %}
+                    <button type="button" class="btn btn-sm btn-cp-outline" data-action="hint">
+                      <i class="bi bi-lightbulb me-1"></i>Hint
+                    </button>
+                  {% endif %}
+                  <button type="button" class="btn btn-sm btn-cp-outline" data-action="reset">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                  </button>
+                  <button type="button" class="btn btn-sm btn-cp-primary" data-action="run">
+                    <i class="bi bi-play-fill me-1"></i>Run Code
+                  </button>
+                </div>
+              </div>
+
+              {% if ch.hint %}
+                <div class="cp-code-hint-box d-none">
+                  <i class="bi bi-lightbulb me-1"></i><strong>Hint:</strong> {{ ch.hint }}
+                </div>
+              {% endif %}
+
+              <div class="cp-code-editor-wrap">
+                <div class="cp-code-gutter" aria-hidden="true">1</div>
+                <textarea
+                  class="cp-code-textarea"
+                  spellcheck="false"
+                  aria-label="Code editor for {{ ch.title }}"
+                >{{ ch.starter_code }}</textarea>
+              </div>
+
+              <div class="cp-code-output-wrap">
+                <div class="cp-code-output-header">
+                  <span class="cp-mono-label"><i class="bi bi-terminal me-1"></i>Output</span>
+                  <span class="cp-mono-label text-muted">Ctrl+Enter to run</span>
+                </div>
+                <pre class="cp-code-console">Click "Run Code" to execute and see output.</pre>
+                <div class="cp-sql-table-wrap d-none"></div>
+                <iframe class="cp-code-preview-frame d-none" sandbox title="HTML/CSS live preview"></iframe>
+                <div class="cp-code-tests-list"></div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
         <div class="d-flex gap-2">
-          <a class="btn btn-cp-outline" href="{{ url_for('assess') }}"><i class="bi bi-arrow-left me-1"></i>Assessments</a>
+          <a class="btn btn-cp-outline" href="{{ url_for('assess', career=ca.id) if ca else url_for('assess') }}"><i class="bi bi-arrow-left me-1"></i>Assessments</a>
           <button class="btn btn-cp-outline" type="button" id="cpPrevBtn" disabled>
             <i class="bi bi-chevron-left me-1"></i>Previous
           </button>
         </div>
 
         <div class="d-flex gap-2">
-          <button class="btn btn-cp-primary" type="button" id="cpNextBtn" {% if qs|length <= 1 %}disabled{% endif %}>
+          <button class="btn btn-cp-primary" type="button" id="cpNextBtn" {% if total_items <= 1 %}disabled{% endif %}>
             Next<i class="bi bi-chevron-right ms-1"></i>
           </button>
           <button class="btn btn-cp-teal px-4" type="submit" id="cpSubmitBtn">
@@ -108,10 +227,12 @@
         </div>
       </div>
     </form>
+      </div>
+    </div>
 
     <script>
       (function () {
-        var total = {{ qs|length }};
+        var total = {{ total_items }};
         var current = 0;
         var slides = Array.prototype.slice.call(document.querySelectorAll('.cp-question-slide'));
         var navBtns = Array.prototype.slice.call(document.querySelectorAll('.cp-qnav-btn'));
@@ -126,7 +247,13 @@
         var form = document.getElementById('cpAssessmentForm');
 
         function isQuestionAnswered(idx) {
-          var qId = slides[idx].getAttribute('data-q-id');
+          var slide = slides[idx];
+          if (slide.getAttribute('data-slide-type') === 'coding') {
+            var cid = slide.getAttribute('data-challenge-id');
+            var ranInput = form.querySelector('input[name="coding_ran_' + cid + '"]');
+            return !!(ranInput && ranInput.value === '1');
+          }
+          var qId = slide.getAttribute('data-q-id');
           return !!form.querySelector('input[name="' + qId + '"]:checked');
         }
 
@@ -144,9 +271,11 @@
               btn.className += 'btn-cp-outline';
             }
           });
-          answeredLabel.textContent = answeredCount + ' / ' + total + ' answered';
+          answeredLabel.textContent = answeredCount + ' / ' + total + ' completed';
           progressBar.style.width = Math.round(((current + 1) / total) * 100) + '%';
-          stepLabel.textContent = 'Question ' + (current + 1) + ' of ' + total;
+          var activeSlide = slides[current];
+          var isCoding = activeSlide && activeSlide.getAttribute('data-slide-type') === 'coding';
+          stepLabel.textContent = (isCoding ? 'Coding Lab ' : 'Question ') + (current + 1) + ' of ' + total;
         }
 
         function showSlide(idx) {
@@ -177,11 +306,18 @@
             refreshNavState();
           });
         });
+        form.addEventListener('cp:coding-updated', function () {
+          alertBox.classList.add('d-none');
+          refreshNavState();
+        });
         form.addEventListener('submit', function (e) {
           for (var i = 0; i < total; i++) {
             if (!isQuestionAnswered(i)) {
               e.preventDefault();
-              alertText.textContent = 'Please answer Question ' + (i + 1) + ' before submitting your assessment.';
+              var isCoding = slides[i].getAttribute('data-slide-type') === 'coding';
+              alertText.textContent = isCoding
+                ? 'Please run your code in Coding Lab (item ' + (i + 1) + ') before submitting your assessment.'
+                : 'Please answer Question ' + (i + 1) + ' before submitting your assessment.';
               alertBox.classList.remove('d-none');
               showSlide(i);
               return;
@@ -208,4 +344,10 @@
     </div>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts_extra %}
+{% if has_coding %}
+<script src="{{ url_for('static', filename='js/coding-sandbox.js') }}"></script>
+{% endif %}
 {% endblock %}
