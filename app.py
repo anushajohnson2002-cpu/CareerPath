@@ -11,6 +11,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from career_advisor import chat_career_advisor, suggest_careers
 from coding_challenges import CHALLENGES, get_coding_challenges_for_skill, is_coding_skill
 from curated_careers import CURATED_CAREERS, sync_curated_careers
 from db_compat import IntegrityError, get_connection
@@ -470,10 +471,18 @@ def careers_directory():
     current_career = None
     selected_careers = []
     selected_career_ids = set()
+    student_skill_names = []
     if session.get('uid') and session.get('role') == 'student':
         selected_careers = careers_for(c, session['uid'])
         selected_career_ids = {ca['id'] for ca in selected_careers}
         current_career = career_for(c, session['uid'])
+        student_skill_names = [
+            r['name']
+            for r in c.execute(
+                'SELECT DISTINCT s.name FROM student_career_skills scs JOIN skills s ON s.id = scs.skill_id WHERE scs.user_id=? ORDER BY s.name',
+                (session['uid'],),
+            ).fetchall()
+        ]
 
     c.close()
     return render_template(
@@ -489,8 +498,71 @@ def careers_directory():
         current_career=current_career,
         selected_careers=selected_careers,
         selected_career_ids=selected_career_ids,
+        student_skill_names=student_skill_names,
         **result,
     )
+
+
+@app.route('/api/career-suggestions', methods=['POST'])
+def api_career_suggestions():
+    payload = request.get_json(silent=True) or {}
+    skills_text = str(payload.get('skills') or request.form.get('skills') or '').strip()
+    if not skills_text:
+        return jsonify({'error': 'Please enter at least one skill.', 'suggestions': []}), 400
+    c = db()
+    selected_ids = set()
+    if session.get('uid') and session.get('role') == 'student':
+        selected_ids = {ca['id'] for ca in careers_for(c, session['uid'])}
+    data = suggest_careers(c, skills_text, skill_hints=SKILL_QUERY_HINTS, top_k=6)
+    c.close()
+    for item in data['suggestions']:
+        item['is_selected'] = item['id'] in selected_ids
+        item['detail_url'] = url_for('career_detail', cid=item['id'])
+        item['select_url'] = url_for('select_career', cid=item['id'])
+        item['workspace_url'] = url_for('career_workspace', cid=item['id'])
+    return jsonify(data)
+
+
+@app.route('/ai-advisor')
+def ai_advisor():
+    c = db()
+    selected_careers = []
+    student_skill_names = []
+    if session.get('uid') and session.get('role') == 'student':
+        selected_careers = careers_for(c, session['uid'])
+        student_skill_names = [
+            r['name']
+            for r in c.execute(
+                'SELECT DISTINCT s.name FROM student_career_skills scs JOIN skills s ON s.id = scs.skill_id WHERE scs.user_id=? ORDER BY s.name',
+                (session['uid'],),
+            ).fetchall()
+        ]
+    c.close()
+    return render_template(
+        'careers/ai_advisor.html',
+        selected_careers=selected_careers,
+        student_skill_names=student_skill_names,
+    )
+
+
+@app.route('/api/career-chat', methods=['POST'])
+def api_career_chat():
+    payload = request.get_json(silent=True) or {}
+    messages = payload.get('messages')
+    if not isinstance(messages, list) or not messages:
+        return jsonify({'error': 'Please send a message to start chatting.'}), 400
+    c = db()
+    selected_ids = set()
+    if session.get('uid') and session.get('role') == 'student':
+        selected_ids = {ca['id'] for ca in careers_for(c, session['uid'])}
+    data = chat_career_advisor(c, messages, skill_hints=SKILL_QUERY_HINTS, top_k=4)
+    c.close()
+    for item in data['suggestions']:
+        item['is_selected'] = item['id'] in selected_ids
+        item['detail_url'] = url_for('career_detail', cid=item['id'])
+        item['select_url'] = url_for('select_career', cid=item['id'])
+        item['workspace_url'] = url_for('career_workspace', cid=item['id'])
+    return jsonify(data)
 
 
 @app.route('/careers/<int:cid>')

@@ -38,6 +38,7 @@
     {% set nav_items = [
       {'label': 'Dashboard', 'href': url_for('dash'), 'active': request.endpoint in ['dash', 'career_workspace']},
       {'label': 'Careers', 'href': url_for('careers_directory'), 'active': request.endpoint in ['careers_directory', 'career_detail']},
+      {'label': 'AI Advisor', 'href': url_for('ai_advisor'), 'active': request.endpoint == 'ai_advisor'},
       {'label': 'My Learning', 'submenu': 'learning', 'active': request.endpoint in ['setup', 'assess', 'test', 'results', 'roadmap']},
       {'label': 'Sign Out', 'href': url_for('logout'), 'active': false}
     ] %}
@@ -59,6 +60,7 @@
   ] %}
   {% set submenus = {
     'platform': [
+      {'label': 'AI Career Advisor', 'href': url_for('ai_advisor'), 'active': request.endpoint == 'ai_advisor'},
       {'label': 'Browse Careers', 'href': url_for('careers_directory'), 'active': request.endpoint == 'careers_directory'},
       {'label': 'Your Journey', 'href': url_for('home') ~ '#how-it-works', 'active': false},
       {'label': 'Course Library', 'href': url_for('home') ~ '#learning-resources', 'active': false},
