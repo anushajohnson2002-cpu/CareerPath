@@ -229,6 +229,7 @@ class CompatConnection:
 
 
 _POOLS: dict[str, queue.LifoQueue] = {}
+_ENV_LOADED = False
 
 
 def _open_raw_pg8000(url: str):
@@ -250,8 +251,11 @@ def _open_raw_pg8000(url: str):
 
 def get_connection(database_url: str | None = None) -> CompatConnection:
     """Open or reuse a pooled PostgreSQL connection to Supabase using DATABASE_URL."""
-    root = Path(__file__).resolve().parent
-    load_dotenv(root / '.env')
+    global _ENV_LOADED
+    if not _ENV_LOADED:
+        root = Path(__file__).resolve().parent
+        load_dotenv(root / '.env')
+        _ENV_LOADED = True
     url = (database_url or os.environ.get('DATABASE_URL', '')).strip()
     if not url:
         raise RuntimeError('DATABASE_URL is not set. Add your Supabase Postgres URI to .env.')
@@ -265,7 +269,7 @@ def get_connection(database_url: str | None = None) -> CompatConnection:
         except queue.Empty:
             break
         try:
-            if time.monotonic() - last_used > 30:
+            if time.monotonic() - last_used > 180:
                 cur = raw_conn.cursor()
                 cur.execute('SELECT 1')
                 cur.close()

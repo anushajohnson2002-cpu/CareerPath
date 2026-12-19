@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -53,17 +54,22 @@ def _skill_matches_input(skill_name, phrases, words):
     return bool(s_tokens & words)
 
 
-def retrieve_career_candidates(conn, skills_text, skill_hints=None, limit=15):
-    """Rank active careers by weighted skill-graph overlap + TF-IDF cosine similarity."""
-    phrases, words = _parse_skill_tokens(skills_text)
-    if not phrases and not words:
-        return []
+_CORPUS_CACHE = {'ts': 0.0, 'data': None}
+_CORPUS_CACHE_TTL = 300.0
+
+
+def _load_career_corpus(conn):
+    """Fetch active careers + skills and pre-fit TF-IDF (cached for pooled DB connections)."""
+    use_cache = hasattr(conn, '_pool')
+    now = time.monotonic()
+    if use_cache and _CORPUS_CACHE['data'] is not None and (now - _CORPUS_CACHE['ts']) < _CORPUS_CACHE_TTL:
+        return _CORPUS_CACHE['data']
 
     careers = conn.execute(
         'SELECT id, name, category, description, education_level FROM careers WHERE COALESCE(is_active, 1) = 1'
     ).fetchall()
     if not careers:
-        return []
+        return [], {}, None, None
 
     skills_by_career = {}
     for row in conn.execute(
@@ -74,6 +80,43 @@ def retrieve_career_candidates(conn, skills_text, skill_hints=None, limit=15):
             (row['name'], max(1, int(row['importance'] or 1)))
         )
 
+    career_docs = []
+    reqs_by_career = {}
+    for ca in careers:
+        cid = ca['id']
+        reqs = sorted(skills_by_career.get(cid, []), key=lambda x: -x[1])
+        reqs_by_career[cid] = reqs
+        req_names = [r[0] for r in reqs]
+        career_docs.append(
+            f"{ca['name']} {ca['category'] or ''} {ca['description'] or ''} {' '.join(req_names)}"
+        )
+
+    vec = None
+    doc_matrix = None
+    try:
+        vec = TfidfVectorizer(stop_words='english')
+        doc_matrix = vec.fit_transform(career_docs)
+    except ValueError:
+        vec = None
+        doc_matrix = None
+
+    bundle = (careers, reqs_by_career, vec, doc_matrix)
+    if use_cache:
+        _CORPUS_CACHE['data'] = bundle
+        _CORPUS_CACHE['ts'] = now
+    return bundle
+
+
+def retrieve_career_candidates(conn, skills_text, skill_hints=None, limit=15):
+    """Rank active careers by weighted skill-graph overlap + TF-IDF cosine similarity."""
+    phrases, words = _parse_skill_tokens(skills_text)
+    if not phrases and not words:
+        return []
+
+    careers, reqs_by_career, vec, doc_matrix = _load_career_corpus(conn)
+    if not careers:
+        return []
+
     hints = skill_hints or {}
     expanded_parts = list(phrases)
     for phrase in phrases:
@@ -82,19 +125,13 @@ def retrieve_career_candidates(conn, skills_text, skill_hints=None, limit=15):
                 expanded_parts.append(hint_text)
     query_doc = ' '.join(expanded_parts) if expanded_parts else skills_text
 
-    career_docs = []
     overlap_scores = []
     matched_map = {}
     missing_map = {}
 
     for ca in careers:
         cid = ca['id']
-        reqs = sorted(skills_by_career.get(cid, []), key=lambda x: -x[1])
-        req_names = [r[0] for r in reqs]
-        career_docs.append(
-            f"{ca['name']} {ca['category'] or ''} {ca['description'] or ''} {' '.join(req_names)}"
-        )
-
+        reqs = reqs_by_career.get(cid, [])
         total_weight = sum(w for _, w in reqs)
         matched = []
         missing = []
@@ -110,11 +147,12 @@ def retrieve_career_candidates(conn, skills_text, skill_hints=None, limit=15):
         missing_map[cid] = missing
 
     tfidf_scores = [0.0] * len(careers)
-    try:
-        mat = TfidfVectorizer(stop_words='english').fit_transform([query_doc] + career_docs)
-        tfidf_scores = cosine_similarity(mat[0:1], mat[1:]).flatten().tolist()
-    except ValueError:
-        pass
+    if vec is not None and doc_matrix is not None:
+        try:
+            q_vec = vec.transform([query_doc])
+            tfidf_scores = cosine_similarity(q_vec, doc_matrix).flatten().tolist()
+        except ValueError:
+            pass
 
     scored = []
     for idx, ca in enumerate(careers):

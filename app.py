@@ -439,6 +439,42 @@ def home():
     )
 
 
+_CATALOG_META_CACHE = {'ts': 0.0, 'data': None}
+_CATALOG_META_TTL = 300.0
+
+
+def _get_catalog_meta(c):
+    import time as _time
+    now = _time.monotonic()
+    cached = _CATALOG_META_CACHE['data']
+    if cached is not None and (now - _CATALOG_META_CACHE['ts']) < _CATALOG_META_TTL:
+        return cached
+    cat_counts = category_summary(c)
+    total_all = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
+    filter_skills = [
+        r['name']
+        for r in c.execute(
+            '''
+            SELECT DISTINCT s.name
+            FROM skills s
+            JOIN career_skills cs ON cs.skill_id = s.id
+            JOIN careers ca ON ca.id = cs.career_id
+            WHERE COALESCE(ca.is_active, 1) = 1
+            ORDER BY s.name
+            '''
+        ).fetchall()
+    ]
+    present_edu = {
+        r['education_level']
+        for r in c.execute("SELECT DISTINCT education_level FROM careers WHERE COALESCE(is_active, 1)=1 AND COALESCE(education_level, '') != ''").fetchall()
+    }
+    education_options = [e for e in EDUCATION_LEVEL_ORDER if e in present_edu]
+    meta = (cat_counts, total_all, filter_skills, education_options)
+    _CATALOG_META_CACHE['data'] = meta
+    _CATALOG_META_CACHE['ts'] = now
+    return meta
+
+
 @app.route('/careers')
 def careers_directory():
     c = db()
@@ -450,23 +486,7 @@ def careers_directory():
     per_page = request.args.get('per_page', 20, type=int) or 20
 
     result = query_careers(c, q=q, category=category, skill=skill, education=education, page=page, per_page=per_page)
-    cat_counts = category_summary(c)
-    total_all = c.execute('SELECT COUNT(*) FROM careers WHERE COALESCE(is_active, 1)=1').fetchone()[0]
-    filter_skills = c.execute(
-        '''
-        SELECT DISTINCT s.name
-        FROM skills s
-        JOIN career_skills cs ON cs.skill_id = s.id
-        JOIN careers ca ON ca.id = cs.career_id
-        WHERE COALESCE(ca.is_active, 1) = 1
-        ORDER BY s.name
-        '''
-    ).fetchall()
-    present_edu = {
-        r['education_level']
-        for r in c.execute("SELECT DISTINCT education_level FROM careers WHERE COALESCE(is_active, 1)=1 AND COALESCE(education_level, '') != ''").fetchall()
-    }
-    education_options = [e for e in EDUCATION_LEVEL_ORDER if e in present_edu]
+    cat_counts, total_all, filter_skills, education_options = _get_catalog_meta(c)
 
     current_career = None
     selected_careers = []
@@ -492,7 +512,7 @@ def careers_directory():
         skill=skill,
         education=education,
         cat_counts=cat_counts,
-        filter_skills=[r['name'] for r in filter_skills],
+        filter_skills=filter_skills,
         education_options=education_options,
         total_all=total_all,
         current_career=current_career,
@@ -1186,7 +1206,13 @@ def assess():
         r['skill_id']: r
         for r in c.execute('SELECT * FROM assessments').fetchall()
     }
-    latest_map = {s['id']: latest(c, u, s['id']) for s in skills}
+    latest_map = {
+        r['skill_id']: r
+        for r in c.execute(
+            'SELECT DISTINCT ON (skill_id) * FROM results WHERE user_id=? ORDER BY skill_id, id DESC',
+            (u,),
+        ).fetchall()
+    }
     coding_skills = {s['id'] for s in skills if is_coding_skill(s['name'])}
     c.close()
     return render_template(

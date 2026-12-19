@@ -519,14 +519,7 @@ json.dumps({'stdout': _buf.getvalue(), 'results': _results, 'error': _err}, defa
   function boot() {
     const labs = document.querySelectorAll('.cp-code-lab');
     if (!labs.length) return;
-    let hasPython = false;
-    labs.forEach((lab) => {
-      if (lab.getAttribute('data-language') === 'python') hasPython = true;
-      initLab(lab);
-    });
-    if (hasPython) {
-      ensurePyWorker();
-    }
+    labs.forEach((lab) => initLab(lab));
   }
 
   if (document.readyState === 'loading') {
