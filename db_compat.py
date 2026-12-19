@@ -246,6 +246,7 @@ def _open_raw_pg8000(url: str):
         user=unquote(parsed.username or 'postgres'),
         password=unquote(parsed.password or ''),
         ssl_context=ssl_ctx,
+        timeout=15,
     )
 
 

@@ -237,10 +237,22 @@
       <div class="cp-card p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="mb-0"><i class="bi bi-signpost-2 me-2"></i>Learning Roadmap &amp; Progress</h5>
-          <a class="btn btn-sm btn-cp-primary text-nowrap" href="{{ url_for('roadmap', career=ca.id) }}">Open Roadmap</a>
+          {% if assessments_complete %}
+            <a class="btn btn-sm btn-cp-primary text-nowrap" href="{{ url_for('roadmap', career=ca.id) }}">Open Roadmap</a>
+          {% endif %}
         </div>
 
-        {% if tracked_courses %}
+        {% if not assessments_complete %}
+          <div class="cp-dark-inset p-3">
+            <div class="fw-semibold text-white mb-1"><i class="bi bi-lock-fill me-1"></i>Assessments Required First</div>
+            <p class="text-muted small mb-3">
+              Complete all selected skill assessments for {{ ca.name }} before unlocking or completing recommended courses.
+            </p>
+            <a class="btn btn-sm btn-cp-teal text-nowrap" href="{{ url_for('assess', career=ca.id) }}">
+              <i class="bi bi-pencil-square me-1"></i>Assess Skills
+            </a>
+          </div>
+        {% elif tracked_courses %}
           <div class="d-grid gap-2">
             {% for tc in tracked_courses %}
               <div class="cp-dark-inset p-3 d-flex justify-content-between align-items-center gap-3">

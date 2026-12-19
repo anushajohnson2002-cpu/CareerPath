@@ -13,6 +13,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from career_advisor import chat_career_advisor, suggest_careers
 from coding_challenges import CHALLENGES, get_coding_challenges_for_skill, is_coding_skill
+from course_catalog_sync import ensure_courses_for_all_skills
 from curated_careers import CURATED_CAREERS, sync_curated_careers
 from db_compat import IntegrityError, get_connection
 from import_onet import CATEGORIES, EDUCATION_LEVEL_ORDER, classify_category, ensure_schema
@@ -60,8 +61,24 @@ def db():
 
 
 def init():
-    c = db()
-    ensure_schema(c)
+    last_err = None
+    for attempt in range(2):
+        c = None
+        try:
+            c = db()
+            ensure_schema(c)
+            break
+        except Exception as exc:
+            last_err = exc
+            if c is not None:
+                try:
+                    c._conn.close()
+                except Exception:
+                    pass
+            if attempt == 1:
+                raise
+    else:
+        raise last_err
     if c.execute('SELECT COUNT(*) FROM careers').fetchone()[0] == 0:
         for r in pd.read_csv(ROOT / 'data/careers.csv').fillna('').itertuples(index=False):
             cat = classify_category('', r.career_name)
@@ -93,6 +110,7 @@ def init():
         c.execute('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)', ('Administrator', 'admin@careerpath.local', generate_password_hash('Admin@123'), 'admin'))
     if c.execute("SELECT COUNT(*) FROM careers WHERE source='curated'").fetchone()[0] < len(CURATED_CAREERS):
         sync_curated_careers(c)
+    ensure_courses_for_all_skills(c)
     c.commit()
     c.close()
 
@@ -185,6 +203,46 @@ def _workspace_skill_rows(c, user_id, career_id):
     ).fetchall()
 
 
+_COURSE_LEVEL_PROFICIENCY = {
+    'beginner': 3,
+    'basic': 3,
+    'intro': 3,
+    'fundamental': 3,
+    'intermediate': 4,
+    'advanced': 5,
+}
+
+
+def _completed_course_levels_by_skill(c, user_id):
+    """Return effective 1-5 proficiency earned per skill_id from Completed courses."""
+    levels = {}
+    for row in c.execute(
+        '''
+        SELECT co.skill_id, co.level
+        FROM progress p
+        JOIN courses co ON co.id = p.course_id
+        WHERE p.user_id = ? AND p.status = 'Completed'
+        ''',
+        (user_id,),
+    ).fetchall():
+        tier = _COURSE_LEVEL_PROFICIENCY.get((row['level'] or '').strip().lower(), 3)
+        prev = levels.get(row['skill_id'], 0)
+        levels[row['skill_id']] = min(5, max(prev, tier) + 1) if prev else tier
+    return levels
+
+
+def _assessments_complete_for_career(c, user_id, career_id):
+    """Return True when the student has no selected skills yet, or all selected skills are assessed."""
+    ws_sk = _workspace_skill_rows(c, user_id, career_id)
+    if not ws_sk:
+        return True
+    assessed_ids = {
+        r['skill_id']
+        for r in c.execute('SELECT DISTINCT skill_id FROM results WHERE user_id=?', (user_id,)).fetchall()
+    }
+    return all(s['id'] in assessed_ids for s in ws_sk)
+
+
 def compute_skill_gaps(c, user_id, career_id):
     """Build skill gap rows and summary status counts for a student and target career."""
     req = c.execute(
@@ -208,12 +266,19 @@ def compute_skill_gaps(c, user_id, career_id):
             (user_id,),
         ).fetchall()
     }
+    completed_by_skill = _completed_course_levels_by_skill(c, user_id)
     rows = []
     counts = {'met': 0, 'weak': 0, 'missing': 0, 'pending': 0}
     for x in req:
         selected = x['id'] in selected_ids
         r = latest_by_skill.get(x['id'])
-        if not selected:
+        course_lv = completed_by_skill.get(x['id'], 0)
+        if course_lv > 0:
+            ass = max(r['level'] if r else 0, course_lv)
+            gap = max(0, x['required'] - ass)
+            status = 'Met' if gap == 0 else 'Weak'
+            counts['met' if gap == 0 else 'weak'] += 1
+        elif not selected:
             ass, gap, status = 0, x['required'], 'Missing'
             counts['missing'] += 1
         elif not r:
@@ -868,11 +933,17 @@ def _career_workspace_context(c, u, ca, all_sk=None, all_rs=None, all_tracked=No
     sk_ordered = sorted(sk, key=lambda s: (0 if s['id'] in req_skill_ids else 1, s['name']))
     rs_ordered = sorted(rs, key=lambda r: (0 if r['id'] in req_skill_ids else 1, r['name']))
     pending_ordered = sorted(pending_skills, key=lambda s: (0 if s['id'] in req_skill_ids else 1, s['name']))
+    assessments_complete = len(pending_ordered) == 0
+    if not assessments_complete:
+        tracked_courses = []
+        preview_courses = []
+        progress_summary = {'total': 0, 'completed': 0, 'in_progress': 0}
 
     return {
         'sk': sk_ordered,
         'rs': rs_ordered,
         'pending_skills': pending_ordered,
+        'assessments_complete': assessments_complete,
         'req_skill_ids': req_skill_ids,
         'req_count': req_count,
         'gap_rows': gap_rows,
@@ -1355,8 +1426,13 @@ def results():
         c.close()
         flash('Select a career first.', 'warning')
         return redirect(url_for('careers_directory'))
+    if not _assessments_complete_for_career(c, u, ca['id']):
+        c.close()
+        flash('Complete all selected skill assessments first to unlock your personalised course roadmap.', 'warning')
+        return redirect(url_for('assess', career=ca['id']))
     session['active_career_id'] = ca['id']
     rows, counts = compute_skill_gaps(c, u, ca['id'])
+    assessments_complete = _assessments_complete_for_career(c, u, ca['id'])
     has_onet_ratings = any(r['importance'] is not None or r['onet_level'] is not None for r in rows)
     c.close()
     return render_template(
@@ -1365,6 +1441,7 @@ def results():
         selected_careers=selected_careers,
         rows=rows,
         counts=counts,
+        assessments_complete=assessments_complete,
         has_onet_ratings=has_onet_ratings,
     )
 
@@ -1394,12 +1471,16 @@ def _build_roadmap_recs(c, u, ca):
         ).fetchall()
     }
     gaps = []
+    req_skill_names = {x['name'] for x in req}
+    completed_by_skill = _completed_course_levels_by_skill(c, u)
     for x in req:
         r = latest_by_skill.get(x['id'])
-        if x['id'] not in selected_ids:
+        course_lv = completed_by_skill.get(x['id'], 0)
+        effective_lv = max(r['level'] if r else 0, course_lv)
+        if x['id'] not in selected_ids and course_lv == 0:
             gaps.append((x, 0))
-        elif r and r['level'] < x['required']:
-            gaps.append((x, r['level']))
+        elif effective_lv < x['required']:
+            gaps.append((x, effective_lv))
 
     all_courses = c.execute('SELECT co.*,s.name skill FROM courses co JOIN skills s ON s.id=co.skill_id').fetchall()
     courses_by_skill = {}
@@ -1415,19 +1496,15 @@ def _build_roadmap_recs(c, u, ca):
     new_progress_ids = []
     for x, ass in sorted(gaps, key=lambda z: (z[0]['priority'] != 'High', -(z[0]['required'] - z[1]))):
         courses = courses_by_skill.get(x['name'], [])
-        min_score = 0.0
-        if not courses:
-            courses = all_courses
-            min_score = 0.08
         if not courses:
             continue
         query = SKILL_QUERY_HINTS.get(x['name'], f"{x['name']} {x['name']} skill course tutorial")
         docs = [query] + [f"{z['title']} {z['description']} {z['skill']} {z['level']}" for z in courses]
         mat = TfidfVectorizer(stop_words='english').fit_transform(docs)
         scores = cosine_similarity(mat[0:1], mat[1:]).flatten()
-        ranked = sorted(zip(scores, courses), key=lambda z: z[0], reverse=True)[:4]
+        ranked = sorted(zip(scores, courses), key=lambda z: z[0], reverse=True)[:2]
         for score, co in ranked:
-            if float(score) < min_score or co['id'] in seen_course_ids:
+            if co['id'] in seen_course_ids:
                 continue
             seen_course_ids.add(co['id'])
             if co['id'] not in progress_map:
@@ -1443,6 +1520,24 @@ def _build_roadmap_recs(c, u, ca):
                     url=co['url'],
                     skill=x['name'],
                     score=round(float(score), 3),
+                    status=progress_map[co['id']],
+                )
+            )
+
+    # Keep already-completed/in-progress courses for this career's required skills visible on the roadmap
+    for co in all_courses:
+        if co['id'] not in seen_course_ids and co['skill'] in req_skill_names and progress_map.get(co['id']) in ('Completed', 'In Progress'):
+            seen_course_ids.add(co['id'])
+            recs.append(
+                dict(
+                    id=co['id'],
+                    title=co['title'],
+                    description=co['description'],
+                    platform=co['platform'],
+                    level=co['level'],
+                    url=co['url'],
+                    skill=co['skill'],
+                    score=1.0,
                     status=progress_map[co['id']],
                 )
             )
@@ -1472,6 +1567,10 @@ def roadmap():
         c.close()
         flash('Select a career first.', 'warning')
         return redirect(url_for('careers_directory'))
+    if not _assessments_complete_for_career(c, u, ca['id']):
+        c.close()
+        flash('Complete all selected skill assessments first to unlock your personalised course roadmap.', 'warning')
+        return redirect(url_for('assess', career=ca['id']))
     session['active_career_id'] = ca['id']
     recs = _build_roadmap_recs(c, u, ca)
     c.commit()
@@ -1493,6 +1592,10 @@ def progress(cid):
     u = session['uid']
     ca = career_for(c, u, requested_cid)
     if ca:
+        if not _assessments_complete_for_career(c, u, ca['id']):
+            c.close()
+            flash('Complete all selected skill assessments before tracking course progress.', 'warning')
+            return redirect(url_for('assess', career=ca['id']))
         recs = _build_roadmap_recs(c, u, ca)
         target = next((r for r in recs if r['id'] == cid), None)
         if target and not target['unlocked']:
@@ -2077,5 +2180,6 @@ def delete_question(qid):
 
 
 if __name__ == '__main__':
-    init()
+    if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        init()
     app.run(debug=True)
