@@ -328,7 +328,10 @@ body.cp-landing .cp-sans-title {
   position: relative;
   background: #040406;
   overflow: hidden;
-  padding: 156px 0 116px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 108px 0 84px;
 }
 
 .cp-silk-canvas {
@@ -358,9 +361,9 @@ body.cp-landing .cp-sans-title {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 180px;
+  height: 110px;
   z-index: 1;
-  background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.65) 55%, var(--color-abyss) 100%);
+  background: linear-gradient(to bottom, transparent 0%, rgba(9, 10, 11, 0.7) 60%, var(--color-abyss) 100%);
   pointer-events: none;
 }
 
@@ -557,6 +560,10 @@ body.cp-landing .cp-sans-title {
 
 .cp-band-abyss {
   background: var(--color-abyss);
+}
+
+#how-it-works.cp-band {
+  padding-top: 48px;
 }
 
 #how-it-works.cp-band-abyss {

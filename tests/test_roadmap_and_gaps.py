@@ -156,4 +156,6 @@ class RoadmapAndGapsTests(unittest.TestCase):
                 }],
             )
         self.assertIn('cp-road-skill-pill', rm_html)
-        self.assertIn('min-width: 0;', rm_html)
+        self.assertIn('css/roadmap.css', rm_html)
+        roadmap_css = Path(__file__).resolve().parents[1].joinpath('static', 'css', 'roadmap.css').read_text(encoding='utf-8')
+        self.assertIn('min-width: 0;', roadmap_css)

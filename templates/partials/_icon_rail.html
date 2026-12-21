@@ -1,0 +1,129 @@
+{% macro icon_rail() %}
+{% set is_admin = session.get('role') == 'admin' %}
+{% set active_cid = session.get('active_career_id') %}
+{% set user_name = session.get('name') or ('Admin' if is_admin else 'Student') %}
+{% set user_initial = (user_name|first|upper) if user_name else 'U' %}
+
+<!-- Mobile Sticky Header -->
+<div class="cp-rail-mobile-bar d-lg-none">
+  <div class="cp-rail-mobile-brand">
+    <svg width="28" height="28" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="cpRailMobGrad" x1="4" y1="36" x2="36" y2="4" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#1E2B66"/>
+          <stop offset="55%" stop-color="#4F46E5"/>
+          <stop offset="100%" stop-color="#0D9488"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#cpRailMobGrad)"/>
+      <path d="M11 29C11 23 18 23 20 18.5C22 14 27 14.5 29 10" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M24.5 10H29.5V15" stroke="#5EEAD4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="11" cy="29" r="2.6" fill="#5EEAD4"/>
+    </svg>
+    <strong>Career<span>Path</span></strong>
+  </div>
+  <button type="button" class="cp-rail-mobile-toggle" id="cpRailMobileToggle" aria-label="Open navigation" aria-expanded="false">
+    <i class="bi bi-list"></i>
+  </button>
+</div>
+
+<div class="cp-rail-backdrop" id="cpRailBackdrop" aria-hidden="true"></div>
+
+<!-- Hover-Expanding Left Icon Rail -->
+<aside class="cp-rail" id="cpIconRail" aria-label="Main navigation">
+  <div class="cp-rail__brand" aria-label="CareerPath">
+    <span class="cp-rail__brand-mark">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="cpRailBrandGrad" x1="4" y1="36" x2="36" y2="4" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1E2B66"/>
+            <stop offset="55%" stop-color="#4F46E5"/>
+            <stop offset="100%" stop-color="#0D9488"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#cpRailBrandGrad)"/>
+        <path d="M11 29C11 23 18 23 20 18.5C22 14 27 14.5 29 10" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M24.5 10H29.5V15" stroke="#5EEAD4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="11" cy="29" r="2.6" fill="#5EEAD4"/>
+        <path d="M12.5 12.5L17.5 10L22.5 12.5L17.5 15L12.5 12.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+        <path d="M15 14V16.8C15 17.5 16.1 18.2 17.5 18.2C18.9 18.2 20 17.5 20 16.8V14" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="cp-rail__brand-name">Career<span>Path</span></span>
+  </div>
+
+  <nav class="cp-rail__nav" aria-label="Sidebar links">
+    {% if is_admin %}
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint == 'admin' else '' }}" href="{{ url_for('admin') }}" title="Admin Dashboard">
+        <span class="cp-rail__icon"><i class="bi bi-speedometer2"></i></span>
+        <span class="cp-rail__label">Admin Console</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint in ['careers_directory', 'career_detail'] else '' }}" href="{{ url_for('careers_directory') }}" title="Explore Careers">
+        <span class="cp-rail__icon"><i class="bi bi-compass"></i></span>
+        <span class="cp-rail__label">Explore Careers</span>
+      </a>
+
+      <div class="cp-rail__divider" aria-hidden="true"></div>
+
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint in ['add_career', 'edit_career'] else '' }}" href="{{ url_for('add_career') }}" title="Add Career">
+        <span class="cp-rail__icon"><i class="bi bi-briefcase"></i></span>
+        <span class="cp-rail__label">Add Career</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint in ['add_question', 'edit_question'] else '' }}" href="{{ url_for('add_question') }}" title="Add Question">
+        <span class="cp-rail__icon"><i class="bi bi-ui-checks-grid"></i></span>
+        <span class="cp-rail__label">Add Question</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint == 'add_course' else '' }}" href="{{ url_for('add_course') }}" title="Add Course">
+        <span class="cp-rail__icon"><i class="bi bi-journal-plus"></i></span>
+        <span class="cp-rail__label">Add Course</span>
+      </a>
+    {% else %}
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint in ['dash', 'career_workspace'] else '' }}" href="{{ url_for('dash') }}" title="Dashboard">
+        <span class="cp-rail__icon"><i class="bi bi-house-door"></i></span>
+        <span class="cp-rail__label">Dashboard</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint in ['careers_directory', 'career_detail'] else '' }}" href="{{ url_for('careers_directory') }}" title="Explore Careers">
+        <span class="cp-rail__icon"><i class="bi bi-compass"></i></span>
+        <span class="cp-rail__label">Explore Careers</span>
+      </a>
+      <a class="cp-rail__item cp-rail__item--ai {{ 'is-active' if request.endpoint == 'ai_advisor' else '' }}" href="{{ url_for('ai_advisor') }}" title="AI Career Advisor">
+        <span class="cp-rail__icon"><i class="bi bi-stars"></i></span>
+        <span class="cp-rail__label">AI Advisor</span>
+      </a>
+
+      <div class="cp-rail__divider" aria-hidden="true"></div>
+
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint == 'setup' else '' }}" href="{{ url_for('setup', career=active_cid) if active_cid else url_for('setup') }}" title="Goal &amp; Skills">
+        <span class="cp-rail__icon"><i class="bi bi-sliders"></i></span>
+        <span class="cp-rail__label">Goal &amp; Skills</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint in ['assess', 'test'] else '' }}" href="{{ url_for('assess', career=active_cid) if active_cid else url_for('assess') }}" title="Skill Tests">
+        <span class="cp-rail__icon"><i class="bi bi-pencil-square"></i></span>
+        <span class="cp-rail__label">Skill Tests</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint == 'results' else '' }}" href="{{ url_for('results', career=active_cid) if active_cid else url_for('results') }}" title="Gap Report">
+        <span class="cp-rail__icon"><i class="bi bi-bar-chart-steps"></i></span>
+        <span class="cp-rail__label">Gap Report</span>
+      </a>
+      <a class="cp-rail__item {{ 'is-active' if request.endpoint == 'roadmap' else '' }}" href="{{ url_for('roadmap', career=active_cid) if active_cid else url_for('roadmap') }}" title="My Roadmap">
+        <span class="cp-rail__icon"><i class="bi bi-signpost-2"></i></span>
+        <span class="cp-rail__label">My Roadmap</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <div class="cp-rail__bottom">
+    <div class="cp-rail__user" title="{{ user_name }}">
+      <span class="cp-rail__avatar" aria-hidden="true">{{ user_initial }}</span>
+      <div class="cp-rail__user-meta">
+        <div class="cp-rail__user-name">{{ user_name }}</div>
+        <div class="cp-rail__user-role">{{ 'Admin' if is_admin else 'Student' }}</div>
+      </div>
+    </div>
+    <a class="cp-rail__item" href="{{ url_for('logout') }}" title="Sign Out">
+      <span class="cp-rail__icon"><i class="bi bi-box-arrow-right"></i></span>
+      <span class="cp-rail__label">Sign Out</span>
+    </a>
+  </div>
+</aside>
+{% endmacro %}

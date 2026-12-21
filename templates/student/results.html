@@ -17,12 +17,10 @@
 
   <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
     <div>
-      <span class="cp-eyebrow cp-eyebrow-teal mb-2">Step 3 · Gap Diagnostics</span>
       <h1 class="h2 mb-1">
-        Skill Gap Analysis · {{ ca.name }}
+        Skill Gap Analysis &middot; {{ ca.name }}
         {% if ca.onet_code %}<span class="cp-skill-pill font-monospace ms-1">{{ ca.onet_code }}</span>{% endif %}
       </h1>
-      <p class="text-muted mb-0">Comparing your assessed skill levels against required levels for {{ ca.name }}.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('career_detail', cid=ca.id) }}">Career Details</a>

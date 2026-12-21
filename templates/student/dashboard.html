@@ -7,13 +7,12 @@
   <div class="cp-page-banner mb-4">
     <div class="row align-items-center g-3">
       <div class="col-lg-7">
-        <span class="cp-hero-badge mb-2"><i class="bi bi-person-workspace"></i> Student Workspace</span>
         <h1 class="h2 mb-1">Welcome, {{ name }}</h1>
         <p class="text-light text-opacity-75 mb-0">
           {% if career_cards %}
-            Tracking <strong>{{ career_cards|length }}</strong> target career path{{ 's' if career_cards|length != 1 else '' }}. Select any career card below to open its skill gap analysis, assessments, and personalised roadmap.
+            Tracking <strong>{{ career_cards|length }}</strong> target career path{{ 's' if career_cards|length != 1 else '' }}.
           {% else %}
-            Choose one or more target careers from the directory to start building your personalised learning roadmaps.
+            Pick target careers from the directory to start your roadmap.
           {% endif %}
         </p>
       </div>
@@ -85,10 +84,7 @@
 
   <!-- Selected Careers Hub -->
   <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-2">
-    <div class="d-flex align-items-center gap-2">
-      <span class="cp-eyebrow">Your Career Paths</span>
-      <h2 class="h5 mb-0">Selected Careers</h2>
-    </div>
+    <h2 class="h5 mb-0">Selected Careers</h2>
     <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('careers_directory') }}">
       <i class="bi bi-compass me-1"></i>Browse All Careers
     </a>

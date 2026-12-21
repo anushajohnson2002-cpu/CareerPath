@@ -1,5 +1,6 @@
 {% from 'partials/_logo.html' import brand_logo %}
 {% from 'partials/_navbar.html' import pill_navbar %}
+{% from 'partials/_icon_rail.html' import icon_rail %}
 {% set show_grainient = session.get('uid') and request.endpoint not in ['home', 'student_login', 'admin_login', 'register'] %}
 <!doctype html>
 <html lang="en" data-bs-theme="dark">
@@ -18,17 +19,22 @@
   <link href="{{ url_for('static', filename='css/pill-nav.css') }}" rel="stylesheet">
   {% if show_grainient %}
   <link href="{{ url_for('static', filename='css/grainient.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/icon-rail.css') }}" rel="stylesheet">
   {% endif %}
   {% block head_extra %}{% endblock %}
 </head>
-<body class="{% if show_grainient %}cp-grainient-active {% endif %}{% block body_class %}{% endblock %}">
+<body class="{% if show_grainient %}cp-grainient-active cp-has-rail {% endif %}{% block body_class %}{% endblock %}">
   {% if show_grainient %}
   <div id="cpGrainientBg" class="grainient-container cp-grainient-bg" aria-hidden="true">
     <canvas class="grainient-canvas" aria-hidden="true"></canvas>
   </div>
   {% endif %}
   {% block navbar %}
-  {{ pill_navbar('cp-navbar') }}
+  {% if show_grainient %}
+    {{ icon_rail() }}
+  {% else %}
+    {{ pill_navbar('cp-navbar') }}
+  {% endif %}
   {% endblock %}
 
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -64,6 +70,7 @@
   <script src="{{ url_for('static', filename='js/pill-nav.js') }}"></script>
   {% if show_grainient %}
   <script src="{{ url_for('static', filename='js/grainient-bg.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/icon-rail.js') }}"></script>
   {% endif %}
   {% block scripts_extra %}{% endblock %}
 </body>

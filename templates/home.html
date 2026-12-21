@@ -21,12 +21,6 @@
   <canvas class="cp-silk-canvas" id="cpSilkCanvas" aria-hidden="true"></canvas>
   <div class="cp-landing-container">
     <div class="cp-hero-inner">
-      <div class="mb-4">
-        <span class="cp-promo-pill">
-          CAREER DISCOVERY &middot; SKILL ASSESSMENTS &middot; LEARNING ROADMAPS
-        </span>
-      </div>
-
       <h1 class="cp-display mb-4">
         <em>Discover</em> Your Skills.<br>Build Your Future.
       </h1>
@@ -47,7 +41,7 @@
         </button>
       </form>
 
-      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-5">
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-2">
         {% if session.get('uid') %}
         <a class="cp-btn-cta" href="{{ url_for('admin' if session.get('role') == 'admin' else 'dash') }}">
           Go to Dashboard <span aria-hidden="true">&rarr;</span>
@@ -61,53 +55,6 @@
           Explore All Careers
         </a>
       </div>
-
-      <div class="cp-laurel-row">
-        <div class="cp-laurel-item">
-          <svg width="16" height="36" viewBox="2 6 10 24" fill="none" aria-hidden="true">
-            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11"
-              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
-          </svg>
-          <div class="text-center">
-            <div class="cp-laurel-title">Roles</div>
-            <div class="cp-mono-label" style="font-size: 11px;">CAREER PATHS</div>
-          </div>
-          <svg width="16" height="36" viewBox="14 6 10 24" fill="none" aria-hidden="true">
-            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11"
-              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
-          </svg>
-        </div>
-
-        <div class="cp-laurel-item">
-          <svg width="16" height="36" viewBox="2 6 10 24" fill="none" aria-hidden="true">
-            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11"
-              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
-          </svg>
-          <div class="text-center">
-            <div class="cp-laurel-title">Skills</div>
-            <div class="cp-mono-label" style="font-size: 11px;">GAP ANALYSIS</div>
-          </div>
-          <svg width="16" height="36" viewBox="14 6 10 24" fill="none" aria-hidden="true">
-            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11"
-              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
-          </svg>
-        </div>
-
-        <div class="cp-laurel-item">
-          <svg width="16" height="36" viewBox="2 6 10 24" fill="none" aria-hidden="true">
-            <path d="M10 28C5 24 3 17 5 9M7 13C9 13 10 15 9 17M5 19C7 19 9 21 8 23M9 7C10 8 10 10 8 11"
-              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
-          </svg>
-          <div class="text-center">
-            <div class="cp-laurel-title">Quizzes</div>
-            <div class="cp-mono-label" style="font-size: 11px;">SKILL ASSESSMENTS</div>
-          </div>
-          <svg width="16" height="36" viewBox="14 6 10 24" fill="none" aria-hidden="true">
-            <path d="M16 28C21 24 23 17 21 9M19 13C17 13 16 15 17 17M21 19C19 19 17 21 18 23M17 7C16 8 16 10 18 11"
-              stroke="rgba(255,255,255,0.72)" stroke-width="1.2" stroke-linecap="round" />
-          </svg>
-        </div>
-      </div>
     </div>
   </div>
 </section>
@@ -116,7 +63,6 @@
 <section class="cp-band cp-band-abyss" id="how-it-works">
   <div class="cp-landing-container">
     <div class="text-center mx-auto mb-5" style="max-width: 640px;">
-      <div class="cp-mono-label mb-2">STRUCTURED LEARNING JOURNEY</div>
       <h2 class="cp-section-title mb-3"><em>Map</em> Your Path in Four Steps</h2>
       <p class="cp-subhead mx-auto mb-0">
         From selecting a target occupation to completing courses tailored directly to your missing and weak skills.
@@ -128,7 +74,6 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-4 mb-4"
           style="border-bottom: 1px solid rgba(255,255,255,0.08);">
           <div>
-            <div class="cp-mono-label mb-1">CAREERPATH WORKSPACE PREVIEW</div>
             <div class="cp-card-serif" style="font-size: 24px;">Skill Gap Profile &amp; Readiness Signal</div>
           </div>
           <div class="d-flex align-items-center gap-3">
@@ -177,7 +122,6 @@
           <div class="col-lg-5">
             <div class="p-4 rounded-4"
               style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
-              <div class="cp-mono-label mb-2">NEXT RECOMMENDED MODULE</div>
               <div class="cp-card-serif mb-2" style="font-size: 22px;">Personalised Learning Path</div>
               <p class="small mb-3" style="color: var(--color-ash);">
                 Your weak and missing skills automatically surface the most relevant courses to close your gap faster.
@@ -191,7 +135,7 @@
 
     <div class="cp-keycaps-stage mb-4" id="cpKeycapsStage">
       <div class="d-flex flex-wrap justify-content-between align-items-center w-100 gap-2">
-        <span class="cp-mono-label">IN-DEMAND SKILLS &middot; INTERACTIVE KEYCAPS</span>
+        <span class="cp-mono-label">IN-DEMAND SKILLS</span>
         <a class="cp-card-link small" id="cpKeycapsExploreLink" href="{{ url_for('careers_directory', q='PYTHON') }}">
           Explore <span id="cpKeycapsWordLabel">PYTHON</span> Careers <span aria-hidden="true">&rarr;</span>
         </a>
@@ -265,7 +209,7 @@
   <div class="cp-landing-container">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
       <div>
-        <div class="cp-mono-label mb-2">CAREER EXPLORATION</div>
+        <div class="cp-mono-label mb-2">CAREER PATHS</div>
         <h2 class="cp-section-title mb-2"><em>Explore</em> Career Categories</h2>
         <p class="cp-subhead mb-0">Explore career paths organized across technology and corporate domains.</p>
       </div>
@@ -304,11 +248,10 @@
         <a class="cp-tile {{ tile_cls }} h-100" href="{{ url_for('careers_directory', category=cat) }}">
           <div class="d-flex justify-content-between align-items-center mb-4">
             <i class="bi {{ cat_icons.get(cat, 'bi-briefcase') }} fs-4"></i>
-            <span class="cp-tile-meta">CATEGORY</span>
           </div>
           <div>
             <div class="cp-tile-title mb-2">{{ cat }}</div>
-            <span class="cp-tile-meta">EXPLORE CATEGORY &rarr;</span>
+            <span class="cp-tile-meta">{{ cnt }} role{{ 's' if cnt != 1 else '' }} &rarr;</span>
           </div>
         </a>
       </div>
@@ -322,10 +265,8 @@
   <div class="cp-landing-container">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
       <div>
-        <div class="cp-mono-label mb-2">DIRECTORY PREVIEW</div>
         <h2 class="cp-section-title mb-2">Featured <em>Careers</em></h2>
-        <p class="cp-subhead mb-0">A quick look at top career paths — open the full directory to search and filter by
-          skill, category, or education.</p>
+        <p class="cp-subhead mb-0">Open the full directory to search and filter by skill, category, or education.</p>
       </div>
       <a class="cp-btn-ghost flex-shrink-0" href="{{ url_for('careers_directory') }}">
         Open Full Directory <span aria-hidden="true">&rarr;</span>
@@ -425,7 +366,6 @@
       <div class="col-lg-5">
         <div class="cp-silver-card h-100 d-flex flex-column justify-content-between">
           <div>
-            <div class="cp-mono-label mb-3">WHY CAREERPATH</div>
             <h3 class="mb-3">Built Around <em>Real</em> Career Benchmarks</h3>
             <p class="mb-4">
               Instead of guessing what to study next, CareerPath compares your verified skill levels against real

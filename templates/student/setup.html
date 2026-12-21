@@ -5,10 +5,9 @@
 <div class="container py-4 py-lg-5" style="max-width: 1120px;">
   <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
     <div>
-      <span class="cp-eyebrow mb-2">Step 1 · Career &amp; Skill Setup</span>
       <h1 class="h2 mb-1">Select Your Current Skills</h1>
       <p class="text-muted mb-0">
-        Confirm your target career and check the skills you already know. The app estimates proficiency through assessments.
+        Confirm your target career and check the skills you already know.
       </p>
     </div>
     <a class="btn btn-cp-outline text-nowrap flex-shrink-0" href="{{ url_for('careers_directory') }}">
@@ -36,7 +35,6 @@
     <div class="cp-card p-4 mb-4 border-white">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
-          <span class="cp-eyebrow mb-1"><i class="bi bi-check2-circle"></i> Currently Configuring Career Workspace</span>
           <h4 class="h5 mb-1" id="setup-career-banner-name">{{ selected_career_obj.name }}</h4>
           <div class="small text-muted" id="setup-career-banner-meta">{{ selected_career_obj.category }}{% if selected_career_obj.onet_code %} · O*NET {{ selected_career_obj.onet_code }}{% endif %}</div>
         </div>

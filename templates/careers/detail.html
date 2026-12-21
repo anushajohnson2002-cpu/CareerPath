@@ -13,14 +13,10 @@
   <div class="cp-page-banner mb-4">
     <div class="row align-items-center g-4">
       <div class="col-lg-8">
-        <div class="d-flex flex-wrap gap-2 mb-2">
-          <span class="cp-hero-badge"><i class="bi bi-folder2-open"></i> {{ career.category }}</span>
-          {% if career.education_level %}
-            <span class="cp-hero-badge"><i class="bi bi-mortarboard"></i> {{ career.education_level }}</span>
-          {% endif %}
-          {% if career.onet_code %}
-            <span class="cp-hero-badge font-monospace">O*NET {{ career.onet_code }}</span>
-          {% endif %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <span class="small text-light text-opacity-75">
+            {{ career.category }}{% if career.education_level %} &middot; {{ career.education_level }}{% endif %}{% if career.onet_code %} &middot; <span class="font-monospace">O*NET {{ career.onet_code }}</span>{% endif %}
+          </span>
           {% if is_selected %}
             <span class="cp-hero-badge" style="background: rgba(20,184,166,0.35);"><i class="bi bi-check-circle"></i> Selected Career</span>
           {% endif %}
@@ -80,7 +76,6 @@
       <div class="cp-card overflow-hidden">
         <div class="p-4 border-bottom">
           <h4 class="h5 mb-0">Required Skills &amp; Proficiency Levels ({{ skills|length }})</h4>
-          <small class="text-muted">Role-specific skill requirements connected to CareerPath's skill gap analysis</small>
         </div>
 
         {% if skills %}
