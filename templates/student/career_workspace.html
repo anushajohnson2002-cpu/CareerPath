@@ -232,8 +232,10 @@
           <p class="text-muted small mb-0">No required skill benchmarks mapped for {{ ca.name }} yet.</p>
         {% endif %}
       </div>
+    </div>
 
-      <!-- Recommended Courses & Progress Tracking -->
+    <!-- Full-Width Recommended Courses & Progress Tracking -->
+    <div class="col-12">
       <div class="cp-card p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="mb-0"><i class="bi bi-signpost-2 me-2"></i>Learning Roadmap &amp; Progress</h5>
@@ -243,39 +245,45 @@
         </div>
 
         {% if not assessments_complete %}
-          <div class="cp-dark-inset p-3">
-            <div class="fw-semibold text-white mb-1"><i class="bi bi-lock-fill me-1"></i>Assessments Required First</div>
-            <p class="text-muted small mb-3">
-              Complete all selected skill assessments for {{ ca.name }} before unlocking or completing recommended courses.
-            </p>
-            <a class="btn btn-sm btn-cp-teal text-nowrap" href="{{ url_for('assess', career=ca.id) }}">
+          <div class="cp-dark-inset p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+              <div class="fw-semibold text-white mb-1"><i class="bi bi-lock-fill me-1"></i>Assessments Required First</div>
+              <p class="text-muted small mb-0">
+                Complete all selected skill assessments for {{ ca.name }} before unlocking or completing recommended courses.
+              </p>
+            </div>
+            <a class="btn btn-sm btn-cp-teal text-nowrap flex-shrink-0" href="{{ url_for('assess', career=ca.id) }}">
               <i class="bi bi-pencil-square me-1"></i>Assess Skills
             </a>
           </div>
         {% elif tracked_courses %}
-          <div class="d-grid gap-2">
+          <div class="row g-2">
             {% for tc in tracked_courses %}
-              <div class="cp-dark-inset p-3 d-flex justify-content-between align-items-center gap-3">
-                <div>
-                  <div class="fw-semibold small text-white">{{ tc.title }}</div>
-                  <div class="small text-muted">{{ tc.skill }} &middot; {{ tc.platform }}</div>
+              <div class="col-md-6 col-xl-4">
+                <div class="cp-dark-inset p-2 px-3 h-100 d-flex justify-content-between align-items-center gap-2">
+                  <div style="min-width:0;">
+                    <div class="fw-semibold small text-white text-truncate" title="{{ tc.title }}">{{ tc.title }}</div>
+                    <div class="small text-muted text-truncate">{{ tc.skill }} &middot; {{ tc.platform }}</div>
+                  </div>
+                  <span class="cp-status flex-shrink-0 {{ 'cp-status-met' if tc.status == 'Completed' else ('cp-status-weak' if tc.status == 'In Progress' else 'cp-status-pending') }}">
+                    {{ tc.status }}
+                  </span>
                 </div>
-                <span class="cp-status {{ 'cp-status-met' if tc.status == 'Completed' else ('cp-status-weak' if tc.status == 'In Progress' else 'cp-status-pending') }}">
-                  {{ tc.status }}
-                </span>
               </div>
             {% endfor %}
           </div>
         {% elif preview_courses %}
           <p class="small text-muted mb-2">Courses aligned with {{ ca.name }} skill gaps (open Roadmap to track progress):</p>
-          <div class="d-grid gap-2">
+          <div class="row g-2">
             {% for pc in preview_courses %}
-              <div class="cp-dark-inset p-3 d-flex justify-content-between align-items-center gap-3">
-                <div>
-                  <div class="fw-semibold small text-white">{{ pc.title }}</div>
-                  <div class="small text-muted">{{ pc.skill }} &middot; {{ pc.platform }} &middot; {{ pc.level }}</div>
+              <div class="col-md-6 col-xl-4">
+                <div class="cp-dark-inset p-2 px-3 h-100 d-flex justify-content-between align-items-center gap-2">
+                  <div style="min-width:0;">
+                    <div class="fw-semibold small text-white text-truncate" title="{{ pc.title }}">{{ pc.title }}</div>
+                    <div class="small text-muted text-truncate">{{ pc.skill }} &middot; {{ pc.platform }} &middot; {{ pc.level }}</div>
+                  </div>
+                  <a class="btn btn-sm btn-cp-outline text-nowrap flex-shrink-0" href="{{ url_for('roadmap', career=ca.id) }}">View</a>
                 </div>
-                <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('roadmap', career=ca.id) }}">View</a>
               </div>
             {% endfor %}
           </div>

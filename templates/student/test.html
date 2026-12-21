@@ -10,12 +10,13 @@
 {% endblock %}
 
 {% block content %}
-<div class="container py-3 py-lg-4" style="max-width: 1260px;">
+<div class="d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 76px);">
+<div class="container py-3" style="max-width: 1260px;">
   {% if total_items > 0 %}
-    <div class="row g-4 align-items-start">
+    <div class="row g-3 align-items-stretch">
       <!-- Left Column: Assessment Info, Progress & Question Navigator -->
-      <div class="col-lg-4">
-        <div class="d-flex flex-column gap-3" style="position: sticky; top: 86px;">
+      <div class="col-lg-4 d-flex flex-column">
+        <div class="d-flex flex-column gap-2 flex-grow-1">
           {% if ca %}
             <div class="cp-career-switcher mb-0">
               <a class="btn btn-sm btn-cp-outline text-nowrap me-1" href="{{ url_for('assess', career=ca.id) }}">
@@ -43,7 +44,7 @@
             {% endif %}
           </div>
 
-          <div class="cp-card p-3">
+          <div class="cp-card p-3 flex-grow-1 d-flex flex-column justify-content-between">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
               <span class="cp-mono-label" id="cpQuizStepLabel">Item 1 of {{ total_items }}</span>
               <span class="cp-mono-label text-white" id="cpQuizAnsweredLabel">0 / {{ total_items }} completed</span>
@@ -86,20 +87,20 @@
       </div>
 
       <!-- Right Column: Active Question / Coding Lab + Controls -->
-      <div class="col-lg-8">
-        <div class="alert alert-warning d-none mb-3" id="cpQuizValidationAlert" role="alert">
+      <div class="col-lg-8 d-flex flex-column">
+        <div class="alert alert-warning d-none mb-2" id="cpQuizValidationAlert" role="alert">
           <i class="bi bi-exclamation-triangle me-1"></i>
           <span id="cpQuizValidationText">Please answer all questions before submitting.</span>
         </div>
 
-        <form id="cpAssessmentForm" method="post" action="{{ url_for('test', sid=skill.id) }}">
+        <form id="cpAssessmentForm" class="d-flex flex-column flex-grow-1" method="post" action="{{ url_for('test', sid=skill.id) }}">
       {% if ca %}
         <input type="hidden" name="career_id" value="{{ ca.id }}">
       {% endif %}
       {% for q in qs %}
         {% set q_idx = loop.index0 %}
         {% set diff = q.difficulty_level or 'Beginner' %}
-        <div class="cp-card p-4 cp-question-slide {{ '' if loop.first else 'd-none' }}" data-slide-index="{{ q_idx }}" data-slide-type="mcq" data-q-id="{{ q.id }}">
+        <div class="cp-card p-4 mb-2 flex-grow-1 cp-question-slide {{ '' if loop.first else 'd-none' }}" data-slide-index="{{ q_idx }}" data-slide-type="mcq" data-q-id="{{ q.id }}">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div class="d-flex flex-wrap align-items-center gap-2">
               <span class="cp-skill-pill">Q{{ loop.index }} of {{ total_items }}</span>
@@ -133,7 +134,7 @@
           <input type="hidden" name="coding_score_{{ ch.id }}" value="0">
 
           <div
-            class="cp-card p-4 cp-question-slide {{ '' if (qs|length == 0 and loop.first) else 'd-none' }}"
+            class="cp-card p-4 mb-2 flex-grow-1 cp-question-slide {{ '' if (qs|length == 0 and loop.first) else 'd-none' }}"
             data-slide-index="{{ c_idx }}"
             data-slide-type="coding"
             data-challenge-id="{{ ch.id }}"
@@ -209,19 +210,21 @@
         {% endfor %}
       {% endif %}
 
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-        <div class="d-flex gap-2">
-          <a class="btn btn-cp-outline" href="{{ url_for('assess', career=ca.id) if ca else url_for('assess') }}"><i class="bi bi-arrow-left me-1"></i>Assessments</a>
-          <button class="btn btn-cp-outline" type="button" id="cpPrevBtn" disabled>
+      <div class="cp-card p-3 mt-auto d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+          {% if not ca %}
+            <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('assess') }}"><i class="bi bi-arrow-left me-1"></i>Assessments</a>
+          {% endif %}
+          <button class="btn btn-cp-outline text-nowrap" type="button" id="cpPrevBtn" disabled>
             <i class="bi bi-chevron-left me-1"></i>Previous
           </button>
         </div>
 
-        <div class="d-flex gap-2">
-          <button class="btn btn-cp-primary" type="button" id="cpNextBtn" {% if total_items <= 1 %}disabled{% endif %}>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <button class="btn btn-cp-outline text-nowrap" type="button" id="cpNextBtn" {% if total_items <= 1 %}disabled{% endif %}>
             Next<i class="bi bi-chevron-right ms-1"></i>
           </button>
-          <button class="btn btn-cp-teal px-4" type="submit" id="cpSubmitBtn">
+          <button class="btn btn-cp-primary text-nowrap px-3" type="submit" id="cpSubmitBtn">
             <i class="bi bi-check2-all me-1"></i>Submit Assessment
           </button>
         </div>
@@ -343,6 +346,7 @@
       <a class="btn btn-cp-outline" href="{{ url_for('assess', career=ca.id) if ca else url_for('assess') }}">Back to Assessments</a>
     </div>
   {% endif %}
+</div>
 </div>
 {% endblock %}
 

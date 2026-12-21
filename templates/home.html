@@ -433,6 +433,20 @@
             </p>
           </div>
           <div>
+            <div class="cp-silver-metrics">
+              <div>
+                <div class="cp-silver-metric-val">O*NET</div>
+                <div class="cp-silver-metric-lbl">Role Data</div>
+              </div>
+              <div>
+                <div class="cp-silver-metric-val">0–5</div>
+                <div class="cp-silver-metric-lbl">Skill Scale</div>
+              </div>
+              <div>
+                <div class="cp-silver-metric-val">Live</div>
+                <div class="cp-silver-metric-lbl">Coding Lab</div>
+              </div>
+            </div>
             <a class="cp-btn-dark-inverted"
               href="{{ url_for('register') if not session.get('uid') else url_for('roadmap') }}">
               {{ 'View Roadmap' if session.get('uid') else 'Start Now' }} <span aria-hidden="true">&rarr;</span>

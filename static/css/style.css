@@ -1295,31 +1295,147 @@ a:hover {
 }
 
 /* Compact Inner-App Density so more content fits cleanly on screen */
-main > .container.py-4.py-lg-5 {
-  padding-top: 1.15rem !important;
-  padding-bottom: 1.75rem !important;
+body:not(.cp-landing) {
+  font-size: 14.5px;
+}
+
+body:not(.cp-landing) .cp-pill-nav-host {
+  padding: 8px 0 2px;
+}
+
+body:not(.cp-landing) main > .container.py-4.py-lg-5,
+body:not(.cp-landing) main > .container.py-3.py-lg-4 {
+  padding-top: 0.65rem !important;
+  padding-bottom: 1.25rem !important;
+  max-width: 1320px;
+}
+
+body:not(.cp-landing) main > .container .mb-4 {
+  margin-bottom: 0.95rem !important;
+}
+
+body:not(.cp-landing) main > .container .g-4 {
+  --bs-gutter-x: 0.95rem;
+  --bs-gutter-y: 0.95rem;
 }
 
 .cp-page-banner {
-  padding: 1.15rem 1.35rem !important;
+  padding: 0.85rem 1.15rem !important;
+  border-radius: 14px;
+}
+
+.cp-page-banner h1,
+.cp-page-banner .h2 {
+  font-size: 1.48rem;
+}
+
+.cp-hero-badge {
+  padding: 0.24rem 0.68rem;
+  font-size: 10px;
+}
+
+.cp-eyebrow {
+  padding: 0.22rem 0.68rem;
+  font-size: 10px;
+}
+
+.cp-card {
+  border-radius: 14px;
 }
 
 .cp-card.p-4 {
-  padding: 1.1rem 1.25rem !important;
+  padding: 0.9rem 1.05rem !important;
+}
+
+.cp-card.p-5 {
+  padding: 1.4rem !important;
 }
 
 .cp-stat-card {
-  padding: 0.95rem 1.1rem !important;
+  padding: 0.72rem 0.95rem !important;
+  border-radius: 12px;
+}
+
+.cp-stat-value {
+  font-size: 1.55rem;
+}
+
+.cp-career-hub-card {
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+}
+
+.cp-career-hub-card h3,
+.cp-career-hub-card .h4 {
+  font-size: 1.18rem;
+}
+
+.cp-career-hub-card .cp-dark-inset.p-3 {
+  padding: 0.55rem 0.75rem !important;
+  margin-bottom: 0.65rem !important;
+}
+
+.btn-cp-primary,
+.btn-cp-teal,
+.btn-cp-outline {
+  padding: 0.46rem 0.95rem;
+  font-size: 0.88rem;
+}
+
+.cp-skill-pill {
+  padding: 0.2rem 0.55rem;
+  font-size: 10.5px;
 }
 
 .cp-table thead th {
-  padding: 0.65rem 0.85rem !important;
+  padding: 0.55rem 0.75rem !important;
 }
 
 .cp-table tbody td {
-  padding: 0.62rem 0.85rem !important;
+  padding: 0.52rem 0.75rem !important;
 }
 
 .cp-dark-inset.p-3 {
-  padding: 0.65rem 0.85rem !important;
+  padding: 0.6rem 0.8rem !important;
+}
+
+/* Uniform Card Alignment & Truncation Helpers */
+.cp-stat-compact {
+  padding: 0.6rem 0.9rem !important;
+}
+
+.cp-stat-compact .cp-stat-value {
+  font-size: 1.42rem;
+  margin: 0.1rem 0;
+}
+
+.cp-pill-truncate {
+  display: inline-block !important;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.cp-card-title-1line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-card-desc-2line {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
+  line-height: 1.4;
+}
+
+.cp-skills-preview-row {
+  min-height: 46px;
+  align-content: flex-start;
 }

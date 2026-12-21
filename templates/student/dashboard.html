@@ -29,57 +29,65 @@
   </div>
 
   <!-- Summary Stat Row -->
-  <div class="row g-3 mb-4">
+  <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
-      <div class="cp-stat-card h-100">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small fw-semibold text-muted">Selected Careers</span>
-          <span class="cp-icon-box" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-briefcase"></i></span>
+      <div class="cp-stat-card cp-stat-compact h-100">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small fw-semibold text-muted">Selected Careers</div>
+            <div class="cp-stat-value">{{ career_cards|length }}</div>
+            <div class="small text-muted">{{ 'Active workspace' ~ ('s' if career_cards|length != 1 else '') }}</div>
+          </div>
+          <span class="cp-icon-box flex-shrink-0" style="width:34px;height:34px;font-size:0.95rem;"><i class="bi bi-briefcase"></i></span>
         </div>
-        <div class="cp-stat-value">{{ career_cards|length }}</div>
-        <div class="small text-muted mt-1">{{ 'Active career workspace' ~ ('s' if career_cards|length != 1 else '') }}</div>
       </div>
     </div>
 
     <div class="col-sm-6 col-xl-3">
-      <div class="cp-stat-card h-100">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small fw-semibold text-muted">Current Skills</span>
-          <span class="cp-icon-box cp-icon-box-violet" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-tags"></i></span>
+      <div class="cp-stat-card cp-stat-compact h-100">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small fw-semibold text-muted">Current Skills</div>
+            <div class="cp-stat-value">{{ sk|length }}</div>
+            <div class="small text-muted">In skill profile</div>
+          </div>
+          <span class="cp-icon-box cp-icon-box-violet flex-shrink-0" style="width:34px;height:34px;font-size:0.95rem;"><i class="bi bi-tags"></i></span>
         </div>
-        <div class="cp-stat-value">{{ sk|length }}</div>
-        <div class="small text-muted mt-1">In your skill profile</div>
       </div>
     </div>
 
     <div class="col-sm-6 col-xl-3">
-      <div class="cp-stat-card h-100">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small fw-semibold text-muted">Assessments Completed</span>
-          <span class="cp-icon-box cp-icon-box-teal" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-patch-check"></i></span>
+      <div class="cp-stat-card cp-stat-compact h-100">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small fw-semibold text-muted">Assessments Completed</div>
+            <div class="cp-stat-value">{{ rs|length }}</div>
+            <div class="small text-muted">{{ pending_skills|length }} awaiting test</div>
+          </div>
+          <span class="cp-icon-box cp-icon-box-teal flex-shrink-0" style="width:34px;height:34px;font-size:0.95rem;"><i class="bi bi-patch-check"></i></span>
         </div>
-        <div class="cp-stat-value">{{ rs|length }}</div>
-        <div class="small text-muted mt-1">{{ pending_skills|length }} awaiting test</div>
       </div>
     </div>
 
     <div class="col-sm-6 col-xl-3">
-      <div class="cp-stat-card h-100">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small fw-semibold text-muted">Courses Completed</span>
-          <span class="cp-icon-box cp-icon-box-navy" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-mortarboard"></i></span>
+      <div class="cp-stat-card cp-stat-compact h-100">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small fw-semibold text-muted">Courses Completed</div>
+            <div class="cp-stat-value">{{ progress_summary.completed }} / {{ progress_summary.total }}</div>
+            <div class="small text-muted">{{ progress_summary.in_progress }} in progress</div>
+          </div>
+          <span class="cp-icon-box cp-icon-box-navy flex-shrink-0" style="width:34px;height:34px;font-size:0.95rem;"><i class="bi bi-mortarboard"></i></span>
         </div>
-        <div class="cp-stat-value">{{ progress_summary.completed }} / {{ progress_summary.total }}</div>
-        <div class="small text-muted mt-1">{{ progress_summary.in_progress }} in progress</div>
       </div>
     </div>
   </div>
 
   <!-- Selected Careers Hub -->
-  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
-    <div>
-      <span class="cp-eyebrow mb-1">Your Career Paths</span>
-      <h2 class="h4 mb-0">Selected Careers</h2>
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="cp-eyebrow">Your Career Paths</span>
+      <h2 class="h5 mb-0">Selected Careers</h2>
     </div>
     <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('careers_directory') }}">
       <i class="bi bi-compass me-1"></i>Browse All Careers
@@ -87,45 +95,45 @@
   </div>
 
   {% if career_cards %}
-    <div class="row g-4">
+    <div class="row g-3">
       {% for item in career_cards %}
         {% set ca = item.career %}
         {% set gc = item.gap_counts %}
         <div class="col-md-6 col-xl-4">
           <div class="cp-career-hub-card h-100 d-flex flex-column {% if active_career_id == ca.id %}is-active-career{% endif %}">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-              <div class="d-flex flex-wrap gap-2 align-items-center">
-                <span class="cp-skill-pill cp-skill-pill-teal">{{ ca.category }}</span>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2" style="min-width:0;">
+              <div class="d-flex align-items-center gap-1" style="min-width:0;overflow:hidden;">
+                <span class="cp-skill-pill cp-skill-pill-teal cp-pill-truncate" title="{{ ca.category }}">{{ ca.category }}</span>
                 {% if active_career_id == ca.id %}
-                  <span class="cp-skill-pill cp-skill-pill-indigo">Last Opened</span>
+                  <span class="cp-skill-pill cp-skill-pill-indigo flex-shrink-0">Active</span>
                 {% endif %}
               </div>
-              <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="cp-career-hub-actions m-0" onsubmit="return confirm('Remove {{ ca.name }} from your selected careers?');">
-                <button class="btn btn-sm btn-cp-outline py-1 px-2" type="submit" title="Remove career" aria-label="Remove {{ ca.name }}">
+              <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="cp-career-hub-actions m-0 flex-shrink-0" onsubmit="return confirm('Remove {{ ca.name }} from your selected careers?');">
+                <button class="btn btn-sm btn-cp-outline py-0 px-2" type="submit" title="Remove career" aria-label="Remove {{ ca.name }}">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </form>
             </div>
 
-            <h3 class="h4 mb-2">
+            <h3 class="h5 mb-1 cp-card-title-1line" title="{{ ca.name }}">
               <a class="text-decoration-none text-white stretched-link" href="{{ url_for('career_workspace', cid=ca.id) }}">
                 {{ ca.name }}
               </a>
             </h3>
-            <p class="text-muted small mb-3">
-              {{ ca.description[:135] }}{% if ca.description|length > 135 %}...{% endif %}
+            <p class="text-muted small mb-2 cp-card-desc-2line">
+              {{ ca.description }}
             </p>
 
             <!-- Readiness Bar -->
-            <div class="cp-dark-inset p-3 mb-3">
+            <div class="cp-dark-inset p-2 mb-2">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="cp-mono-label">Role Readiness</span>
                 <span class="fw-semibold text-white small">{{ item.readiness_pct }}%</span>
               </div>
-              <div class="cp-progress mb-2">
+              <div class="cp-progress mb-1">
                 <div class="cp-progress-bar" style="width: {{ item.readiness_pct }}%;"></div>
               </div>
-              <div class="d-flex flex-wrap justify-content-between gap-2 small">
+              <div class="d-flex flex-wrap justify-content-between gap-2" style="font-size:0.78rem;">
                 <span class="text-success">Met: {{ gc.met }}</span>
                 <span class="text-warning">Weak: {{ gc.weak }}</span>
                 <span class="text-danger">Missing: {{ gc.missing }}</span>
@@ -135,25 +143,25 @@
 
             <!-- Key Required Skills Preview -->
             {% if item.top_skills %}
-              <div class="mb-3">
+              <div class="mb-2">
                 <div class="cp-mono-label mb-1">Key Required Skills</div>
-                <div class="d-flex flex-wrap gap-1">
-                  {% for sname in item.top_skills %}
-                    <span class="cp-skill-pill">{{ sname }}</span>
+                <div class="d-flex flex-wrap gap-1 cp-skills-preview-row">
+                  {% for sname in item.top_skills[:3] %}
+                    <span class="cp-skill-pill cp-pill-truncate" style="max-width:165px;" title="{{ sname }}">{{ sname }}</span>
                   {% endfor %}
-                  {% if item.req_count > 4 %}
-                    <span class="cp-skill-pill">+{{ item.req_count - 4 }} more</span>
+                  {% if item.req_count > 3 %}
+                    <span class="cp-skill-pill">+{{ item.req_count - 3 }} more</span>
                   {% endif %}
                 </div>
               </div>
             {% endif %}
 
             <!-- Footer Bar -->
-            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
               <span class="cp-mono-label text-white">
                 {{ item.req_count }} skill{{ 's' if item.req_count != 1 else '' }} &middot; {{ item.progress_summary.completed }}/{{ item.progress_summary.total }} courses
               </span>
-              <span class="btn btn-sm btn-cp-primary text-nowrap cp-career-hub-actions" style="pointer-events: none;">
+              <span class="btn btn-sm btn-cp-primary text-nowrap cp-career-hub-actions py-1 px-2" style="pointer-events: none; font-size: 0.8rem;">
                 Open Workspace <i class="bi bi-arrow-right ms-1"></i>
               </span>
             </div>

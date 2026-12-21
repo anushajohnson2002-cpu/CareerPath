@@ -59,18 +59,30 @@
     </div>
   {% endif %}
 
-  <!-- Search Form -->
-  <form method="get" action="{{ url_for('careers_directory') }}" class="cp-card p-3 p-md-4 mb-4">
-    <div class="row g-3 align-items-end">
-      <div class="col-lg-8">
-        <label class="form-label small fw-semibold" for="dir-q">Search Careers</label>
+  <!-- Search & Category Filter Form -->
+  <form method="get" action="{{ url_for('careers_directory') }}" class="cp-card p-3 mb-3">
+    <input type="hidden" name="category" value="{{ category }}">
+    <div class="row g-2 align-items-end">
+      <div class="col-lg-7">
+        <label class="form-label small fw-semibold mb-1" for="dir-q">Search Careers</label>
         <div class="input-group">
           <span class="input-group-text border-end-0"><i class="bi bi-search"></i></span>
           <input class="form-control border-start-0" id="dir-q" type="search" name="q" value="{{ q }}" placeholder="Search careers, job titles or skills...">
         </div>
       </div>
 
-      <div class="col-lg-4 d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
+      <div class="col-lg-5 d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
+        <button
+          class="btn btn-cp-outline"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#dirCategoryPanel"
+          aria-expanded="false"
+          aria-controls="dirCategoryPanel"
+        >
+          <i class="bi bi-funnel me-1"></i>{{ category if category else 'Categories' }}
+          <i class="bi bi-chevron-down ms-1 small"></i>
+        </button>
         <button class="btn btn-cp-primary" type="submit">
           <i class="bi bi-search me-1"></i>Search
         </button>
@@ -79,20 +91,21 @@
             <i class="bi bi-x-circle me-1"></i>Clear
           </a>
         {% endif %}
-        <span class="small text-muted ms-lg-2">20 per page</span>
       </div>
     </div>
 
-    <!-- Category Quick Pills -->
-    <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
-      <a class="cp-filter-pill text-decoration-none {% if not category %}active{% endif %}" href="{{ url_for('careers_directory', q=q) }}">
-        All ({{ total_all }})
-      </a>
-      {% for cat, cnt in cat_counts %}
-        <a class="cp-filter-pill text-decoration-none {% if category == cat %}active{% endif %}" href="{{ url_for('careers_directory', q=q, category=cat) }}">
-          {{ cat }} ({{ cnt }})
+    <!-- Collapsible Category Quick Pills -->
+    <div class="collapse" id="dirCategoryPanel">
+      <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+        <a class="cp-filter-pill text-decoration-none {% if not category %}active{% endif %}" href="{{ url_for('careers_directory', q=q) }}">
+          All ({{ total_all }})
         </a>
-      {% endfor %}
+        {% for cat, cnt in cat_counts %}
+          <a class="cp-filter-pill text-decoration-none {% if category == cat %}active{% endif %}" href="{{ url_for('careers_directory', q=q, category=cat) }}">
+            {{ cat }} ({{ cnt }})
+          </a>
+        {% endfor %}
+      </div>
     </div>
   </form>
 
@@ -107,7 +120,7 @@
       {% if education %} · <strong>{{ education }}</strong>{% endif %}
       {% if q %} · matching "<strong>{{ q }}</strong>"{% endif %}
     </div>
-    <div class="small text-muted">Page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong></div>
+    <div class="small text-muted">20 per page</div>
   </div>
 
   <!-- Individual Career Cards Grid -->
@@ -117,20 +130,20 @@
       {% set is_selected = ca.id in selected_career_ids %}
       <div class="col-md-6 col-lg-4">
         <div class="cp-card cp-card-hover p-4 h-100 d-flex flex-column {% if is_selected %}border-white{% endif %}">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-            <span class="cp-skill-pill cp-skill-pill-teal">{{ ca.category }}</span>
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-2" style="min-width:0;">
+            <span class="cp-skill-pill cp-skill-pill-teal cp-pill-truncate" title="{{ ca.category }}">{{ ca.category }}</span>
             {% if is_selected %}
-              <span class="cp-status cp-status-met text-nowrap"><i class="bi bi-check2"></i> Selected</span>
+              <span class="cp-status cp-status-met text-nowrap flex-shrink-0"><i class="bi bi-check2"></i> Selected</span>
             {% elif ca.education_level %}
-              <span class="cp-skill-pill text-nowrap">{{ ca.education_level }}</span>
+              <span class="cp-skill-pill text-nowrap flex-shrink-0">{{ ca.education_level }}</span>
             {% endif %}
           </div>
 
-          <h4 class="h5 mb-2">
+          <h4 class="h5 mb-1 cp-card-title-1line" title="{{ ca.name }}">
             <a class="text-decoration-none text-white" href="{{ url_for('career_detail', cid=ca.id) }}">{{ ca.name }}</a>
           </h4>
-          <p class="text-muted small mb-3">
-            {{ ca.description[:150] }}{% if ca.description|length > 150 %}...{% endif %}
+          <p class="text-muted small mb-2 cp-card-desc-2line">
+            {{ ca.description }}
           </p>
 
           {% if reqs %}
@@ -200,8 +213,9 @@
 
   <!-- Pagination -->
   {% if total_pages > 1 %}
-    <nav class="mt-5" aria-label="Career directory pagination">
-      <ul class="pagination justify-content-center flex-wrap gap-1">
+    <nav class="mt-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2" aria-label="Career directory pagination">
+      <div class="small text-muted">Page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong></div>
+      <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
         <li class="page-item {% if page <= 1 %}disabled{% endif %}">
           <a class="page-link rounded-3" href="{{ url_for('careers_directory', q=q, category=category, skill=skill, education=education, page=page-1) }}">Previous</a>
         </li>
