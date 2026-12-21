@@ -485,7 +485,7 @@ def home():
     cat_counts = category_summary(c)
     skills = c.execute('SELECT * FROM skills ORDER BY name').fetchall()
     courses = c.execute(
-        'SELECT co.*, s.name AS skill FROM courses co JOIN skills s ON s.id=co.skill_id ORDER BY co.id'
+        'SELECT co.*, s.name AS skill FROM courses co JOIN skills s ON s.id=co.skill_id ORDER BY co.id LIMIT 12'
     ).fetchall()
     sample_careers = query_careers(c, page=1, per_page=12)
     c.close()
