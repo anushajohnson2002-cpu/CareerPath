@@ -8,7 +8,7 @@
   const STIR_STEP = 0.06;
   const TWIRL_LIFE = 2.6;
   const INTRO_SECONDS = 1.6;
-  const DEFAULT_COLORS = ['#070812', '#131642', '#2b1280', '#4f6be0', '#bfd4ff'];
+  const DEFAULT_COLORS = ['#070812', '#131642', '#2b1280', '#4f6be0', '#74a0faff'];
   const TYPES = { linear: 0, radial: 1 };
   const LIFT = 0.2;
 
@@ -629,7 +629,7 @@ void main() {
       }
     }
     const defaultOptions = {
-      colors: ['#070812', '#131642', '#2b1280', '#4f6be0', '#bfd4ff'],
+      colors: DEFAULT_COLORS.slice(),
       angle: 55,
       flow: 0,
       silk: 0.35,

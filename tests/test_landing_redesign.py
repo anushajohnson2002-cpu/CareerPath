@@ -81,8 +81,7 @@ class LandingTemplateTests(unittest.TestCase):
         self.assertIn('CAREER PATHS', html)
         self.assertIn('Discover My Career', html)
         self.assertIn('Explore All Careers', html)
-        self.assertIn('cp-keycaps-stage', html)
-        self.assertIn('cp-keycap', html)
+        self.assertNotIn('cp-keycaps-stage', html)
         self.assertIn('cp-silk-canvas', html)
         self.assertIn('silk-bg.js', html)
 

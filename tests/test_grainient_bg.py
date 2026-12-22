@@ -25,12 +25,9 @@ class GrainientAssetTests(unittest.TestCase):
         self.assertIn('body.cp-grainient-active .cp-career-hub-card', css)
 
         js = js_path.read_text(encoding='utf-8')
+        self.assertRegex(js, r"const DEFAULT_COLORS = \[(?:'#[0-9a-fA-F]{6,8}'(?:,\s*)?){5}\];")
         for expected in (
-            '#070812',
-            '#131642',
-            '#2b1280',
-            '#4f6be0',
-            '#bfd4ff',
+            'DEFAULT_COLORS.slice()',
             'angle: 55',
             'flow: 0',
             'silk: 0.35',

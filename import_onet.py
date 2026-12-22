@@ -239,6 +239,16 @@ def ensure_schema(c):
     if 'total_questions' not in res_cols:
         c.execute('ALTER TABLE results ADD COLUMN total_questions INTEGER DEFAULT 0')
 
+    user_cols = _table_columns(c, 'users')
+    if 'is_verified' not in user_cols:
+        c.execute('ALTER TABLE users ADD COLUMN is_verified INTEGER DEFAULT 1')
+    if 'verify_code' not in user_cols:
+        c.execute("ALTER TABLE users ADD COLUMN verify_code TEXT DEFAULT ''")
+    if 'verify_expires' not in user_cols:
+        c.execute("ALTER TABLE users ADD COLUMN verify_expires TEXT DEFAULT ''")
+    if 'require_login_otp' not in user_cols:
+        c.execute('ALTER TABLE users ADD COLUMN require_login_otp INTEGER DEFAULT 0')
+
     c.executescript('''
     CREATE INDEX IF NOT EXISTS idx_careers_onet_code ON careers(onet_code);
     CREATE INDEX IF NOT EXISTS idx_careers_category ON careers(category);

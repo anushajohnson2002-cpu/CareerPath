@@ -17,12 +17,14 @@
         </p>
       </div>
       <div class="col-lg-5 d-flex flex-wrap flex-sm-nowrap justify-content-lg-end align-items-center gap-2">
-        <a class="btn btn-cp-teal text-nowrap" href="{{ url_for('careers_directory') }}">
-          <i class="bi bi-plus-circle me-1"></i>{{ 'Add More Careers' if career_cards else 'Explore & Select Careers' }}
+        <a class="btn btn-cp-teal text-nowrap" href="{{ next_step.href }}">
+          <i class="bi {{ next_step.icon }} me-1"></i>{{ next_step.label }}
         </a>
-        <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('assess') }}">
-          <i class="bi bi-pencil-square me-1"></i>Assess Skills
-        </a>
+        {% if career_cards %}
+          <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('careers_directory') }}">
+            <i class="bi bi-plus-circle me-1"></i>Add Careers
+          </a>
+        {% endif %}
       </div>
     </div>
   </div>

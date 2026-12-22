@@ -16,6 +16,14 @@ from coding_challenges import CHALLENGES, get_coding_challenges_for_skill, is_co
 from course_catalog_sync import ensure_courses_for_all_skills
 from curated_careers import CURATED_CAREERS, sync_curated_careers
 from db_compat import IntegrityError, get_connection
+from email_verify import (
+    generate_otp,
+    is_otp_expired,
+    is_verification_exempt,
+    otp_expiry_iso,
+    requires_login_otp,
+    send_verification_email,
+)
 from import_onet import CATEGORIES, EDUCATION_LEVEL_ORDER, classify_category, ensure_schema
 
 ROOT = Path(__file__).resolve().parent
@@ -24,6 +32,15 @@ ARCHIVE_DB = ROOT / 'backups' / 'career_learning.db'
 app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'replace-this-secret-key-before-deployment')
 app.permanent_session_lifetime = timedelta(days=14)
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
+
+@app.url_defaults
+def _add_static_cache_buster(endpoint, values):
+    if endpoint == 'static' and 'filename' in values and 'v' not in values:
+        static_path = ROOT / 'static' / values['filename']
+        if static_path.is_file():
+            values['v'] = int(static_path.stat().st_mtime)
 
 SKILL_QUERY_HINTS = {
     'Programming': 'Programming Python JavaScript HTML CSS software development coding algorithms',
@@ -490,7 +507,12 @@ def home():
     sample_careers = query_careers(c, page=1, per_page=12)
     c.close()
 
-    resource_skills = sorted({co['skill'] for co in courses})
+    skill_freq = {}
+    for co in courses:
+        skill_freq[co['skill']] = skill_freq.get(co['skill'], 0) + 1
+    resource_skills = [
+        name for name, _cnt in sorted(skill_freq.items(), key=lambda kv: (-kv[1], kv[0]))[:7]
+    ]
     return render_template(
         'home.html',
         total_careers=total_careers,
@@ -781,7 +803,7 @@ def remove_student_career(cid):
             session.pop('active_career_id', None)
 
     label = career['name'] if career else 'Career'
-    flash(f'{label} removed from your selected careers.', 'success')
+    flash(f'Removed {label} from your selected careers.', 'info')
 
     if request.values.get('next', '').strip() == 'careers':
         return redirect(
@@ -816,15 +838,126 @@ def register():
         else:
             c = db()
             try:
-                c.execute('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)', (n, e, generate_password_hash(p), 'student'))
+                if is_verification_exempt(e, 'student'):
+                    c.execute(
+                        'INSERT INTO users(name,email,password,role,is_verified,require_login_otp) VALUES(?,?,?,?,?,?)',
+                        (n, e, generate_password_hash(p), 'student', 1, 0),
+                    )
+                    c.commit()
+                    flash('Account created. Please log in.', 'success')
+                    return redirect(url_for('student_login'))
+
+                code = generate_otp()
+                exp = otp_expiry_iso(10)
+                c.execute(
+                    'INSERT INTO users(name,email,password,role,is_verified,verify_code,verify_expires,require_login_otp) VALUES(?,?,?,?,?,?,?,?)',
+                    (n, e, generate_password_hash(p), 'student', 0, code, exp, 1),
+                )
                 c.commit()
-                flash('Account created. Please log in.', 'success')
-                return redirect(url_for('student_login'))
+                sent, status_msg = send_verification_email(e, n, code)
+                session['pending_verify_email'] = e
+                session['pending_verify_mode'] = 'register'
+                if sent:
+                    flash(f'We sent a 6-digit verification code to {e}.', 'success')
+                elif status_msg == 'not_configured':
+                    print(f'[CareerPath] Demo verification code for {e}: {code}')
+                    flash(f'Email sender is not configured yet. Demo verification code: {code}', 'info')
+                else:
+                    print(f'[CareerPath] Email send error for {e}: {status_msg}')
+                    flash('Account created, but we could not send the email right now. Click Resend Code below.', 'warning')
+                return redirect(url_for('verify_email'))
             except IntegrityError:
                 flash('Email already registered.', 'warning')
             finally:
                 c.close()
     return render_template('register.html', form_name=form_name, form_email=form_email)
+
+
+@app.route('/verify-email', methods=['GET', 'POST'])
+def verify_email():
+    if session.get('uid'):
+        return redirect(url_for('admin' if session.get('role') == 'admin' else 'dash'))
+    email = (request.form.get('email') or session.get('pending_verify_email') or '').strip().lower()
+    mode = session.get('pending_verify_mode') or 'register'
+    if request.method == 'POST':
+        code = ''.join(ch for ch in request.form.get('code', '') if ch.isdigit())
+        if not email:
+            flash('Enter your registered email address and verification code.', 'danger')
+            return render_template('verify_email.html', email=email, mode=mode)
+        c = db()
+        u = c.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
+        if not u:
+            c.close()
+            flash('No account found for that email address.', 'danger')
+            return render_template('verify_email.html', email=email, mode=mode)
+        stored_code = (u['verify_code'] or '').strip()
+        if not stored_code and u['is_verified'] != 0:
+            c.close()
+            session.pop('pending_verify_email', None)
+            session.pop('pending_verify_mode', None)
+            flash('Your email is already verified. Please sign in.', 'info')
+            return redirect(url_for('student_login'))
+        if not code or code != stored_code:
+            c.close()
+            flash('Invalid verification code. Please check and try again.', 'danger')
+            return render_template('verify_email.html', email=email, mode=mode)
+        if is_otp_expired(u['verify_expires']):
+            c.close()
+            flash('That verification code has expired. Click Resend Code to get a new one.', 'warning')
+            return render_template('verify_email.html', email=email, mode=mode)
+        c.execute(
+            "UPDATE users SET is_verified=1, verify_code='', verify_expires='' WHERE id=?",
+            (u['id'],),
+        )
+        c.commit()
+        c.close()
+        remember = bool(session.pop('pending_verify_remember', False))
+        session.pop('pending_verify_email', None)
+        session.pop('pending_verify_mode', None)
+        if mode == 'login':
+            session.clear()
+            session.permanent = remember
+            session['uid'] = u['id']
+            session['role'] = u['role']
+            session['name'] = u['name']
+            return redirect(url_for('admin' if u['role'] == 'admin' else 'dash'))
+        flash('Email verified! You can now sign in.', 'success')
+        return redirect(url_for('student_login'))
+    return render_template('verify_email.html', email=email, mode=mode)
+
+
+@app.route('/resend-verification', methods=['POST'])
+def resend_verification():
+    email = (request.form.get('email') or session.get('pending_verify_email') or '').strip().lower()
+    if not email:
+        flash('Enter your email address to resend the verification code.', 'danger')
+        return redirect(url_for('verify_email'))
+    c = db()
+    u = c.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
+    if not u:
+        c.close()
+        flash('No account found for that email address.', 'danger')
+        return redirect(url_for('verify_email'))
+    if u['is_verified'] != 0 and not (u['verify_code'] or '').strip() and session.get('pending_verify_mode') != 'login':
+        c.close()
+        flash('Your email is already verified. Please sign in.', 'info')
+        return redirect(url_for('student_login'))
+    code = generate_otp()
+    exp = otp_expiry_iso(10)
+    c.execute('UPDATE users SET verify_code=?, verify_expires=? WHERE id=?', (code, exp, u['id']))
+    c.commit()
+    c.close()
+    session['pending_verify_email'] = email
+    sent, status_msg = send_verification_email(email, u['name'], code)
+    if sent:
+        flash(f'A new verification code was sent to {email}.', 'success')
+    elif status_msg == 'not_configured':
+        print(f'[CareerPath] Demo verification code for {email}: {code}')
+        flash(f'Email sender is not configured yet. Demo verification code: {code}', 'info')
+    else:
+        print(f'[CareerPath] Email resend error for {email}: {status_msg}')
+        flash('Could not send verification email right now. Please check SMTP settings in .env.', 'warning')
+    return redirect(url_for('verify_email'))
 
 
 def _handle_login(expected_role):
@@ -834,20 +967,41 @@ def _handle_login(expected_role):
     if request.method == 'POST':
         c = db()
         u = c.execute('SELECT * FROM users WHERE email=?', (request.form.get('email', '').strip().lower(),)).fetchone()
-        c.close()
         if u and check_password_hash(u['password'], request.form.get('password', '')):
             if expected_role and u['role'] != expected_role:
+                c.close()
                 if expected_role == 'admin':
                     flash('Access denied. Please use Student Login for student accounts.', 'danger')
                 else:
                     flash('Administrator accounts must sign in through Admin Login.', 'warning')
                 return render_template('login.html', portal=expected_role)
+            if requires_login_otp(u):
+                code = generate_otp()
+                exp = otp_expiry_iso(10)
+                c.execute('UPDATE users SET verify_code=?, verify_expires=? WHERE id=?', (code, exp, u['id']))
+                c.commit()
+                c.close()
+                sent, status_msg = send_verification_email(u['email'], u['name'], code)
+                session['pending_verify_email'] = u['email']
+                session['pending_verify_mode'] = 'login'
+                session['pending_verify_remember'] = bool(request.form.get('remember'))
+                if sent:
+                    flash(f'We sent a 6-digit login verification code to {u["email"]}.', 'info')
+                elif status_msg == 'not_configured':
+                    print(f'[CareerPath] Demo login code for {u["email"]}: {code}')
+                    flash(f'Email sender is not configured yet. Demo login code: {code}', 'info')
+                else:
+                    print(f'[CareerPath] Login email send error for {u["email"]}: {status_msg}')
+                    flash('Could not send login verification email right now. Click Resend Code below.', 'warning')
+                return redirect(url_for('verify_email'))
+            c.close()
             session.clear()
             session.permanent = bool(request.form.get('remember'))
             session['uid'] = u['id']
             session['role'] = u['role']
             session['name'] = u['name']
             return redirect(url_for('admin' if u['role'] == 'admin' else 'dash'))
+        c.close()
         flash('Invalid email or password.', 'danger')
     return render_template('login.html', portal=expected_role)
 
@@ -1003,17 +1157,59 @@ def dash():
             'progress_summary': ctx['progress_summary'],
         })
 
+    active_cid = session.get('active_career_id')
+    if not selected_careers:
+        next_step = {
+            'label': 'Explore & Select Careers',
+            'href': url_for('careers_directory'),
+            'icon': 'bi-compass',
+        }
+    elif not sk:
+        next_step = {
+            'label': 'Pick Your Skills',
+            'href': url_for('setup', career=active_cid) if active_cid else url_for('setup'),
+            'icon': 'bi-sliders',
+        }
+    elif pending_skills:
+        first_pending = pending_skills[0]
+        next_step = {
+            'label': f"Take {first_pending['name']} Quiz",
+            'href': url_for('test', sid=first_pending['id'], career=active_cid) if active_cid else url_for('test', sid=first_pending['id']),
+            'icon': 'bi-play-circle',
+        }
+    else:
+        resume_course = next((t for t in all_tracked if t['status'] == 'In Progress'), None)
+        start_course = next((t for t in all_tracked if t['status'] == 'Not Started'), None)
+        target_course = resume_course or start_course
+        if target_course:
+            verb = 'Resume' if resume_course else 'Start'
+            title_short = target_course['title']
+            if len(title_short) > 28:
+                title_short = title_short[:25].rstrip() + '...'
+            next_step = {
+                'label': f'{verb} {title_short}',
+                'href': url_for('roadmap', career=active_cid) if active_cid else url_for('roadmap'),
+                'icon': 'bi-signpost-2',
+            }
+        else:
+            next_step = {
+                'label': 'Open Your Roadmap',
+                'href': url_for('roadmap', career=active_cid) if active_cid else url_for('roadmap'),
+                'icon': 'bi-signpost-2',
+            }
+
     c.close()
     return render_template(
         'student/dashboard.html',
         name=session['name'],
         career_cards=career_cards,
         selected_careers=selected_careers,
-        active_career_id=session.get('active_career_id'),
+        active_career_id=active_cid,
         sk=sk,
         rs=rs,
         pending_skills=pending_skills,
         progress_summary=overall_progress,
+        next_step=next_step,
     )
 
 
@@ -2164,7 +2360,7 @@ def delete_question(qid):
     c.execute('DELETE FROM questions WHERE id=?', (qid,))
     c.commit()
     c.close()
-    flash('Question deleted successfully.', 'success')
+    flash('Question deleted.', 'info')
     return redirect(
         url_for(
             'admin',
