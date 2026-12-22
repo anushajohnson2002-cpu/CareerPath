@@ -43,7 +43,7 @@
         {% for cat, msg in messages %}
           {% set tone = cat if cat in ['success', 'warning', 'danger', 'info'] else 'info' %}
           {% set icon = 'bi-check-lg' if tone == 'success' else ('bi-exclamation-triangle-fill' if tone == 'warning' else ('bi-x-circle-fill' if tone == 'danger' else 'bi-info-circle-fill')) %}
-          <div class="cp-toast" role="alert">
+          <div class="cp-toast cp-toast--{{ tone }}" role="alert">
             <span class="cp-toast-badge cp-toast-badge--{{ tone }}" aria-hidden="true">
               <i class="bi {{ icon }}"></i>
             </span>
@@ -56,6 +56,25 @@
       </div>
     {% endif %}
   {% endwith %}
+
+  <!-- Compact Warning Confirmation Modal -->
+  <div class="cp-confirm-backdrop d-none" id="cpConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cpConfirmTitle" aria-describedby="cpConfirmMessage">
+    <div class="cp-confirm-box">
+      <div class="d-flex align-items-start gap-3">
+        <span class="cp-confirm-icon" aria-hidden="true">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </span>
+        <div class="flex-grow-1" style="min-width: 0;">
+          <h6 class="cp-confirm-title mb-1" id="cpConfirmTitle">Confirm Action</h6>
+          <p class="cp-confirm-msg mb-0" id="cpConfirmMessage">Are you sure you want to continue?</p>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+        <button type="button" class="btn btn-sm btn-cp-outline" id="cpConfirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-sm cp-confirm-action-btn" id="cpConfirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
 
   <main>
     {% block content %}{% endblock %}

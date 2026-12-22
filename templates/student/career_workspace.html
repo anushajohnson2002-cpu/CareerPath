@@ -99,7 +99,7 @@
           <h5 class="mb-0"><i class="bi bi-compass me-2"></i>Target Career</h5>
           <div class="d-flex gap-2">
             <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('career_detail', cid=ca.id) }}">Details</a>
-            <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="m-0" onsubmit="return confirm('Remove {{ ca.name }} from your selected careers?');">
+            <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="m-0" data-confirm-title="Remove Career?" data-confirm-message="Remove {{ ca.name }} from your selected careers?" data-confirm-label="Remove">
               <button class="btn btn-sm btn-cp-outline text-nowrap" type="submit">Remove</button>
             </form>
           </div>

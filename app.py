@@ -781,7 +781,7 @@ def remove_student_career(cid):
             session.pop('active_career_id', None)
 
     label = career['name'] if career else 'Career'
-    flash(f'Removed {label} from your selected careers.', 'info')
+    flash(f'{label} removed from your selected careers.', 'success')
 
     if request.values.get('next', '').strip() == 'careers':
         return redirect(
@@ -2164,7 +2164,7 @@ def delete_question(qid):
     c.execute('DELETE FROM questions WHERE id=?', (qid,))
     c.commit()
     c.close()
-    flash('Question deleted.', 'info')
+    flash('Question deleted successfully.', 'success')
     return redirect(
         url_for(
             'admin',

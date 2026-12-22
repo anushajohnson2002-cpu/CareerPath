@@ -104,7 +104,7 @@
                   <span class="cp-skill-pill cp-skill-pill-indigo flex-shrink-0">Active</span>
                 {% endif %}
               </div>
-              <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="cp-career-hub-actions m-0 flex-shrink-0" onsubmit="return confirm('Remove {{ ca.name }} from your selected careers?');">
+              <form method="post" action="{{ url_for('remove_student_career', cid=ca.id) }}" class="cp-career-hub-actions m-0 flex-shrink-0" data-confirm-title="Remove Career?" data-confirm-message="Remove {{ ca.name }} from your selected careers?" data-confirm-label="Remove">
                 <button class="btn btn-sm btn-cp-outline py-0 px-2" type="submit" title="Remove career" aria-label="Remove {{ ca.name }}">
                   <i class="bi bi-x-lg"></i>
                 </button>

@@ -120,4 +120,56 @@ document.addEventListener('DOMContentLoaded', () => {
     if (closeBtn) closeBtn.addEventListener('click', dismiss);
     setTimeout(dismiss, 4500);
   });
+
+  // Custom compact warning confirmation box replacing browser window.confirm()
+  const confirmModal = document.getElementById('cpConfirmModal');
+  if (confirmModal) {
+    const titleEl = document.getElementById('cpConfirmTitle');
+    const msgEl = document.getElementById('cpConfirmMessage');
+    const cancelBtn = document.getElementById('cpConfirmCancelBtn');
+    const okBtn = document.getElementById('cpConfirmOkBtn');
+    let pendingForm = null;
+
+    const closeConfirm = () => {
+      confirmModal.classList.add('d-none');
+      pendingForm = null;
+    };
+
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const msg = form.getAttribute('data-confirm-message');
+      if (!msg) return;
+      if (form.dataset.cpConfirmed === '1') {
+        delete form.dataset.cpConfirmed;
+        return;
+      }
+      e.preventDefault();
+      pendingForm = form;
+      if (titleEl) titleEl.textContent = form.getAttribute('data-confirm-title') || 'Confirm Action';
+      if (msgEl) msgEl.textContent = msg;
+      if (okBtn) okBtn.textContent = form.getAttribute('data-confirm-label') || 'Confirm';
+      confirmModal.classList.remove('d-none');
+      if (cancelBtn) cancelBtn.focus();
+    });
+
+    if (cancelBtn) cancelBtn.addEventListener('click', closeConfirm);
+    if (okBtn) {
+      okBtn.addEventListener('click', () => {
+        if (!pendingForm) return;
+        const formToSubmit = pendingForm;
+        closeConfirm();
+        formToSubmit.dataset.cpConfirmed = '1';
+        HTMLFormElement.prototype.submit.call(formToSubmit);
+      });
+    }
+    confirmModal.addEventListener('click', (e) => {
+      if (e.target === confirmModal) closeConfirm();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !confirmModal.classList.contains('d-none')) {
+        closeConfirm();
+      }
+    });
+  }
 });

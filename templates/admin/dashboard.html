@@ -10,10 +10,10 @@
         <h1 class="h2 mb-1">CareerPath Management Dashboard</h1>
         <p class="text-light text-opacity-75 mb-0">Manage {{ total_careers }} careers, {{ total_alt_titles }} alternate job titles, skills, assessments, courses, and students.</p>
       </div>
-      <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
-        <a class="btn btn-cp-outline" href="{{ url_for('add_career') }}"><i class="bi bi-plus-circle me-1"></i>Add Career</a>
-        <a class="btn btn-cp-outline" href="{{ url_for('add_question') }}"><i class="bi bi-plus-circle me-1"></i>Add Question</a>
-        <a class="btn btn-cp-primary" href="{{ url_for('add_course') }}"><i class="bi bi-plus-circle me-1"></i>Add Course</a>
+      <div class="col-lg-5 d-flex flex-wrap flex-xl-nowrap justify-content-lg-end align-items-center gap-2">
+        <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('add_career') }}"><i class="bi bi-plus-circle me-1"></i>Add Career</a>
+        <a class="btn btn-cp-outline text-nowrap" href="{{ url_for('add_question') }}"><i class="bi bi-plus-circle me-1"></i>Add Question</a>
+        <a class="btn btn-cp-primary text-nowrap" href="{{ url_for('add_course') }}"><i class="bi bi-plus-circle me-1"></i>Add Course</a>
       </div>
     </div>
   </div>
@@ -83,9 +83,9 @@
               <h5 class="mb-0">Career Management</h5>
               <small class="text-muted">Showing {{ career_dir.rows|length }} of {{ career_dir.total }} matched career(s) (Page {{ career_dir.page }} of {{ career_dir.total_pages }})</small>
             </div>
-            <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_career') }}"><i class="bi bi-plus-lg me-1"></i>Add Career</a>
+            <a class="btn btn-sm btn-cp-primary text-nowrap flex-shrink-0" href="{{ url_for('add_career') }}"><i class="bi bi-plus-lg"></i>Add Career</a>
           </div>
-          <form method="get" action="{{ url_for('admin') }}" class="row g-2">
+          <form method="get" action="{{ url_for('admin') }}" class="row g-2 align-items-center">
             <div class="col-md-5">
               <input class="form-control form-control-sm" type="search" name="career_q" value="{{ career_q }}" placeholder="Search title, O*NET code, or alternate title...">
             </div>
@@ -97,10 +97,10 @@
                 {% endfor %}
               </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
-              <button class="btn btn-sm btn-cp-primary flex-grow-1" type="submit">Filter</button>
+            <div class="col-md-3 d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-cp-primary flex-grow-1 text-nowrap" type="submit">Filter</button>
               {% if career_q or career_category %}
-                <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin') }}">Reset</a>
+                <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('admin') }}">Reset</a>
               {% endif %}
             </div>
           </form>
@@ -113,13 +113,11 @@
                 <th>Career</th>
                 <th>Category</th>
                 <th>Status</th>
-                <th>Skills</th>
-                <th>Actions</th>
+                <th class="text-end text-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody>
               {% for x in career_dir.rows %}
-                {% set mapped_skills = career_dir.skills_map.get(x.id, []) %}
                 <tr>
                   <td>
                     <div class="fw-semibold">{{ x.name }}</div>
@@ -136,23 +134,11 @@
                       <span class="cp-status cp-status-pending">Deactivated</span>
                     {% endif %}
                   </td>
-                  <td>
-                    <div class="d-flex flex-wrap gap-1">
-                      {% for rs in mapped_skills[:4] %}
-                        <span class="cp-skill-pill">{{ rs.name }} (L{{ rs.required }})</span>
-                      {% else %}
-                        <span class="text-muted small">None mapped</span>
-                      {% endfor %}
-                      {% if x.skill_cnt > 4 %}
-                        <span class="cp-skill-pill">+{{ x.skill_cnt - 4 }} more</span>
-                      {% endif %}
-                    </div>
-                  </td>
-                  <td>
-                    <div class="d-flex flex-wrap gap-1">
+                  <td class="text-end align-middle text-nowrap">
+                    <div class="cp-admin-actions">
                       <a class="btn btn-sm btn-cp-outline" href="{{ url_for('edit_career', cid=x.id) }}">Edit</a>
                       <a class="btn btn-sm btn-cp-outline" href="{{ url_for('career_detail', cid=x.id) }}">View</a>
-                      <form method="post" action="{{ url_for('toggle_career', cid=x.id, career_q=career_q, career_category=career_category, career_page=career_dir.page) }}" class="m-0">
+                      <form method="post" action="{{ url_for('toggle_career', cid=x.id, career_q=career_q, career_category=career_category, career_page=career_dir.page) }}">
                         <button class="btn btn-sm {{ 'btn-outline-danger' if x.is_active else 'btn-outline-success' }}" type="submit">
                           {{ 'Deactivate' if x.is_active else 'Activate' }}
                         </button>
@@ -161,7 +147,7 @@
                   </td>
                 </tr>
               {% else %}
-                <tr><td colspan="5" class="text-center text-muted py-4">No careers matched your filter.</td></tr>
+                <tr><td colspan="4" class="text-center text-muted py-4">No careers matched your filter.</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -322,9 +308,11 @@
                         <span class="cp-status cp-status-gap">Pending</span>
                       {% endif %}
                     </td>
-                    <td class="text-end text-nowrap">
-                      <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', tab='questions', q_cat=q_cat, q_skill=sr.id) }}">View</a>
-                      <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question', skill_id=sr.id) }}">+ Add</a>
+                    <td class="text-end align-middle text-nowrap">
+                      <div class="cp-admin-actions">
+                        <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', tab='questions', q_cat=q_cat, q_skill=sr.id) }}">View</a>
+                        <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question', skill_id=sr.id) }}">+ Add</a>
+                      </div>
                     </td>
                   </tr>
                 {% else %}
@@ -344,10 +332,10 @@
               <h5 class="mb-0">Assessment Question Bank</h5>
               <small class="text-muted">Showing {{ questions|length }} of {{ q_total }} matched question(s) (Page {{ q_page }} of {{ q_total_pages }})</small>
             </div>
-            <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_question', skill_id=q_skill) if q_skill else url_for('add_question') }}"><i class="bi bi-plus-lg me-1"></i>Add Question</a>
+            <a class="btn btn-sm btn-cp-primary text-nowrap flex-shrink-0" href="{{ url_for('add_question', skill_id=q_skill) if q_skill else url_for('add_question') }}"><i class="bi bi-plus-lg"></i>Add Question</a>
           </div>
 
-          <form method="get" action="{{ url_for('admin') }}" class="row g-2">
+          <form method="get" action="{{ url_for('admin') }}" class="row g-2 align-items-center">
             <input type="hidden" name="tab" value="questions">
             <div class="col-md-3">
               <select class="form-select form-select-sm" name="q_cat">
@@ -380,9 +368,9 @@
                 <option value="inactive" {% if q_status == 'inactive' %}selected{% endif %}>Inactive</option>
               </select>
             </div>
-            <div class="col-md-2 d-flex gap-2">
-              <button class="btn btn-sm btn-cp-primary flex-grow-1" type="submit">Filter</button>
-              <a class="btn btn-sm btn-cp-outline" href="{{ url_for('admin', tab='questions') }}">Reset</a>
+            <div class="col-md-2 d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-cp-primary flex-grow-1 text-nowrap" type="submit">Filter</button>
+              <a class="btn btn-sm btn-cp-outline text-nowrap" href="{{ url_for('admin', tab='questions') }}">Reset</a>
             </div>
             <div class="col-12 mt-2">
               <input class="form-control form-control-sm" type="search" name="q_search" value="{{ q_search }}" placeholder="Search question text, topic, or skill...">
@@ -432,10 +420,10 @@
                       <span class="cp-status cp-status-pending">Inactive</span>
                     {% endif %}
                   </td>
-                  <td class="text-end text-nowrap">
-                    <div class="d-flex justify-content-end gap-1">
+                  <td class="text-end align-middle text-nowrap">
+                    <div class="cp-admin-actions">
                       <a class="btn btn-sm btn-cp-outline" href="{{ url_for('edit_question', qid=q.id) }}">Edit</a>
-                      <form method="post" action="{{ url_for('toggle_question', qid=q.id) }}" class="d-inline">
+                      <form method="post" action="{{ url_for('toggle_question', qid=q.id) }}">
                         <input type="hidden" name="q_cat" value="{{ q_cat }}">
                         <input type="hidden" name="q_skill" value="{{ q_skill or '' }}">
                         <input type="hidden" name="q_diff" value="{{ q_diff }}">
@@ -446,7 +434,7 @@
                           {{ 'Deactivate' if q.active_flag == 1 else 'Activate' }}
                         </button>
                       </form>
-                      <form method="post" action="{{ url_for('delete_question', qid=q.id) }}" class="d-inline" onsubmit="return confirm('Delete this question permanently?');">
+                      <form method="post" action="{{ url_for('delete_question', qid=q.id) }}" data-confirm-title="Delete Question?" data-confirm-message="Delete this question permanently from the bank?" data-confirm-label="Delete">
                         <input type="hidden" name="q_cat" value="{{ q_cat }}">
                         <input type="hidden" name="q_skill" value="{{ q_skill or '' }}">
                         <input type="hidden" name="q_diff" value="{{ q_diff }}">
@@ -484,12 +472,12 @@
     <!-- Course Management -->
     <div class="tab-pane fade" id="pane-courses" role="tabpanel">
       <div class="cp-card overflow-hidden">
-        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             <h5 class="mb-0">Course Management</h5>
             <small class="text-muted">External learning resources matched via TF-IDF similarity</small>
           </div>
-          <a class="btn btn-sm btn-cp-primary" href="{{ url_for('add_course') }}"><i class="bi bi-plus-lg me-1"></i>Add Course</a>
+          <a class="btn btn-sm btn-cp-primary text-nowrap flex-shrink-0" href="{{ url_for('add_course') }}"><i class="bi bi-plus-lg"></i>Add Course</a>
         </div>
         <div class="table-responsive">
           <table class="table cp-table mb-0">
@@ -499,7 +487,7 @@
                 <th>Skill</th>
                 <th>Platform</th>
                 <th>Level</th>
-                <th>Link</th>
+                <th class="text-end text-nowrap">Link</th>
               </tr>
             </thead>
             <tbody>
@@ -509,7 +497,11 @@
                   <td><span class="cp-skill-pill">{{ co.skill }}</span></td>
                   <td>{{ co.platform }}</td>
                   <td><span class="cp-skill-pill">{{ co.level }}</span></td>
-                  <td><a class="btn btn-sm btn-cp-outline" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">Open</a></td>
+                  <td class="text-end align-middle text-nowrap">
+                    <div class="cp-admin-actions">
+                      <a class="btn btn-sm btn-cp-outline" href="{{ co.url }}" target="_blank" rel="noopener noreferrer">Open</a>
+                    </div>
+                  </td>
                 </tr>
               {% else %}
                 <tr><td colspan="5" class="text-center text-muted py-4">No courses found.</td></tr>
