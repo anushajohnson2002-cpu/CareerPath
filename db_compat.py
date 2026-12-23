@@ -4,14 +4,25 @@ import os
 from pathlib import Path
 import queue
 import re
+import sqlite3
 import ssl
 import time
 from urllib.parse import unquote, urlparse
 
 from dotenv import load_dotenv
 import pg8000.dbapi
+import pg8000.exceptions
 
-IntegrityError = pg8000.dbapi.IntegrityError
+IntegrityError = (pg8000.dbapi.IntegrityError, sqlite3.IntegrityError)
+
+
+def _is_pg_integrity_error(exc: BaseException) -> bool:
+    """Return True when pg8000 raises a PostgreSQL SQLSTATE Class 23 integrity error."""
+    if isinstance(exc, pg8000.dbapi.IntegrityError):
+        return True
+    if exc.args and isinstance(exc.args[0], dict):
+        return str(exc.args[0].get('C', '')).startswith('23')
+    return False
 
 _INSERT_OR_IGNORE_RE = re.compile(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', re.IGNORECASE)
 
@@ -139,15 +150,25 @@ class CompatCursor:
 
     def execute(self, sql: str, params=None):
         pg_sql = translate_sql(sql)
-        if params is None:
-            self._cur.execute(pg_sql)
-        else:
-            self._cur.execute(pg_sql, tuple(params) if not isinstance(params, (tuple, list)) else params)
+        try:
+            if params is None:
+                self._cur.execute(pg_sql)
+            else:
+                self._cur.execute(pg_sql, tuple(params) if not isinstance(params, (tuple, list)) else params)
+        except pg8000.exceptions.DatabaseError as exc:
+            if _is_pg_integrity_error(exc):
+                raise pg8000.dbapi.IntegrityError(*exc.args) from exc
+            raise
         return self
 
     def executemany(self, sql: str, seq_of_params):
         pg_sql = translate_sql(sql)
-        self._cur.executemany(pg_sql, [tuple(p) for p in seq_of_params])
+        try:
+            self._cur.executemany(pg_sql, [tuple(p) for p in seq_of_params])
+        except pg8000.exceptions.DatabaseError as exc:
+            if _is_pg_integrity_error(exc):
+                raise pg8000.dbapi.IntegrityError(*exc.args) from exc
+            raise
         return self
 
     def fetchone(self):

@@ -867,6 +867,10 @@ def register():
                     flash('Account created, but we could not send the email right now. Click Resend Code below.', 'warning')
                 return redirect(url_for('verify_email'))
             except IntegrityError:
+                try:
+                    c.rollback()
+                except Exception:
+                    pass
                 flash('Email already registered.', 'warning')
             finally:
                 c.close()
